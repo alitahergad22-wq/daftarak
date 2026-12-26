@@ -1,6 +1,6 @@
 {
   "name": "daftarak",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "دفترك — برنامج إدارة المحل",
   "main": "main.js",
   "author": "علي طاهر",
@@ -22,7 +22,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "app/icon.png",
+      "icon": "app/icon.ico",
       "signAndEditExecutable": false
     },
     "nsis": {
@@ -31,7 +31,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "دفترك",
-      "artifactName": "Daftarak-Setup.exe"
+      "artifactName": "Daftarak-Setup.exe",
+      "installerIcon": "app/icon.ico",
+      "uninstallerIcon": "app/icon.ico"
     },
     "publish": [
       {

@@ -1310,8 +1310,7 @@ function downloadInvoice(id){
     +'.sum-row{display:flex;justify-content:space-between;padding:7px 0;font-weight:700}'
     +'.sum-row.total{font-size:1.3rem;font-weight:900;border-top:2px solid #e2e8f0;margin-top:6px;padding-top:12px}'
     +'@media print{body{background:#fff;padding:0}.receipt{border:0}}'
-    +'</style></head><body>'+receiptHTML(inv)+'
-</body></html>';
+    +'</style></head><body>'+receiptHTML(inv)+'</body></html>';
   downloadFile("invoice-"+inv.no+".html",html,"text/html;charset=utf-8");
   toast("اتنزّلت الفاتورة ملف. افتحه واطبعه أو ابعته للعميل");
 }
