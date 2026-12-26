@@ -1,4 +1,6 @@
-const { app, BrowserWindow, Menu, dialog } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 let autoUpdater = null;
 try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) {}
@@ -8,7 +10,7 @@ function createWindow() {
     title: 'دفترك — إدارة المحل',
     icon: path.join(__dirname, 'app', 'icon.png'),
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'app', 'preload.js') }
   });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   if (autoUpdater && app.isPackaged) {
@@ -26,3 +28,35 @@ function createWindow() {
 app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+ipcMain.handle('daftarak:save-pdf', async (event, html, filename) => {
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showSaveDialog(parent, {
+    title: 'تنزيل PDF',
+    defaultPath: String(filename || 'daftarak.pdf').replace(/[^\w.\- ]/g, '_'),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }]
+  });
+  if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+  const hidden = new BrowserWindow({
+    show: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
+  });
+  let tmpDir = null;
+  try {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'daftarak-pdf-'));
+    const tmpFile = path.join(tmpDir, 'print.html');
+    fs.writeFileSync(tmpFile, String(html || ''), 'utf8');
+    await hidden.loadFile(tmpFile);
+    const pdf = await hidden.webContents.printToPDF({
+      pageSize: 'A4', printBackground: true,
+      margins: { top: 0.35, bottom: 0.35, left: 0.35, right: 0.35 }
+    });
+    fs.writeFileSync(result.filePath, pdf);
+    return { ok: true, path: result.filePath };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || e) };
+  } finally {
+    if (!hidden.isDestroyed()) hidden.destroy();
+    if (tmpDir) { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) {} }
+  }
+});
