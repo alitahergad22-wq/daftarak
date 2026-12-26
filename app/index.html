@@ -1659,5 +1659,237 @@ else{var days=Math.ceil((s.until-Date.now())/864e5);if(days<=5&&days>0){setTimeo
 window.daftarakDeviceId=deviceId;
 })();
 </script>
+
+<script>
+(function(){
+var KEY='daftarak_employees';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{list:[],att:{},adj:{}}}catch(e){return{list:[],att:{},adj:{}}}}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
+function today(){return new Date().toISOString().slice(0,10);}
+function month(){return today().slice(0,7);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function dailyRate(e){return e.type==='monthly'?e.salary/30:e.type==='weekly'?e.salary/7:e.salary;}
+function calc(e,d,m){
+ var present=0,absent=0,leave=0,otHours=0,otPay=0,holPay=0;
+ Object.keys(d.att).forEach(function(day){if(day.slice(0,7)!==m)return;var a=d.att[day][e.id];if(!a)return;
+  if(a.s==='present')present++;else if(a.s==='absent')absent++;else if(a.s==='leave')leave++;
+  if(a.ot){otHours+=+a.ot;otPay+=(+a.ot)*(dailyRate(e)/(e.hours||8))*(e.otRate||1);}
+  if(a.s==='holiday-work'){present++;holPay+=dailyRate(e)*(e.holRate||1);}
+ });
+ var adj=(d.adj[m]&&d.adj[m][e.id])||{bonus:0,advance:0,deduct:0};
+ var base=e.type==='monthly'?e.salary-absent*dailyRate(e):present*dailyRate(e);
+ var net=base+otPay+holPay+(+adj.bonus||0)-(+adj.advance||0)-(+adj.deduct||0);
+ return{present:present,absent:absent,leave:leave,otHours:otHours,base:base,otPay:otPay,holPay:holPay,adj:adj,net:net};
+}
+function render(){
+ var d=load(),t=today(),m=month(),el=document.getElementById('emp-body');if(!el)return;
+ var html='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn primary" id="emp-add">إضافة عامل</button></div>';
+ if(!d.list.length)html+='<p class="muted">لسه مفيش عمال. دوس «إضافة عامل» وابدأ.</p>';
+ d.list.forEach(function(e){
+  var a=(d.att[t]&&d.att[t][e.id])||{s:'',ot:0};
+  var c=calc(e,d,m);
+  html+='<div class="card" style="margin-bottom:12px;padding:16px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>'+esc(e.name)+'</b><span class="muted">'+(e.type==='monthly'?'شهري':e.type==='weekly'?'أسبوعي':'يومي')+' '+e.salary+' جنيه</span></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">'
+  +[['present','حاضر'],['absent','غايب'],['leave','إجازة'],['holiday-work','اشتغل في إجازته']].map(function(o){return '<button class="btn small'+(a.s===o[0]?' primary':'')+'" data-emp="'+e.id+'" data-st="'+o[0]+'">'+o[1]+'</button>'}).join('')
+  +'<label>ساعات إضافي النهارده <input type="number" min="0" step="0.5" value="'+(a.ot||0)+'" data-ot="'+e.id+'" style="width:80px;padding:8px"></label></div>'
+  +'<div class="muted">الشهر ده: حاضر '+c.present+' يوم، غايب '+c.absent+'، إجازة '+c.leave+'، إضافي '+c.otHours+' ساعة</div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"><label>مكافأة <input type="number" value="'+(c.adj.bonus||0)+'" data-adj="bonus" data-emp2="'+e.id+'" style="width:100px;padding:8px"></label><label>سلفة <input type="number" value="'+(c.adj.advance||0)+'" data-adj="advance" data-emp2="'+e.id+'" style="width:100px;padding:8px"></label><label>خصم <input type="number" value="'+(c.adj.deduct||0)+'" data-adj="deduct" data-emp2="'+e.id+'" style="width:100px;padding:8px"></label></div>'
+  +'<div><b>صافي الشهر: '+Math.round(c.net)+' جنيه</b> <span class="muted">(أساسي '+Math.round(c.base)+' + إضافي '+Math.round(c.otPay)+' + شغل إجازة '+Math.round(c.holPay)+')</span> <button class="btn small" data-del="'+e.id+'">حذف العامل</button></div></div>';
+ });
+ el.innerHTML=html;
+ document.getElementById('emp-add').onclick=function(){
+  var name=prompt('اسم العامل');if(!name)return;
+  var type=prompt('نوع الراتب: اكتب شهري أو أسبوعي أو يومي','شهري');
+  var salary=parseFloat(prompt('الراتب كام جنيه؟','0'))||0;
+  var hours=parseFloat(prompt('ساعات الشغل في اليوم؟','8'))||8;
+  var ot=prompt('الساعة الإضافية تتحسب إزاي؟ اكتب 1 لنفس السعر أو 2 للدابل','1');
+  var hol=prompt('لو اشتغل في يوم إجازته يتحسب إزاي؟ اكتب 1 ليوم عادي أو 2 للدابل','2');
+  d.list.push({id:'e'+Date.now(),name:name,type:type==='أسبوعي'?'weekly':type==='يومي'?'daily':'monthly',salary:salary,hours:hours,otRate:parseFloat(ot)||1,holRate:parseFloat(hol)||1});
+  save(d);render();
+ };
+ el.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){d.att[t]=d.att[t]||{};d.att[t][b.dataset.emp]=d.att[t][b.dataset.emp]||{};d.att[t][b.dataset.emp].s=b.dataset.st;save(d);render();};});
+ el.querySelectorAll('[data-ot]').forEach(function(inp){inp.onchange=function(){d.att[t]=d.att[t]||{};d.att[t][inp.dataset.ot]=d.att[t][inp.dataset.ot]||{};d.att[t][inp.dataset.ot].ot=parseFloat(inp.value)||0;save(d);render();};});
+ el.querySelectorAll('[data-adj]').forEach(function(inp){inp.onchange=function(){d.adj[m]=d.adj[m]||{};d.adj[m][inp.dataset.emp2]=d.adj[m][inp.dataset.emp2]||{};d.adj[m][inp.dataset.emp2][inp.dataset.adj]=parseFloat(inp.value)||0;save(d);render();};});
+ el.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirm('حذف العامل ده؟')){d.list=d.list.filter(function(x){return x.id!==b.dataset.del});save(d);render();}};});
+}
+function init(){
+ var nav=document.querySelector('.nav-btn[data-view="settings"]');
+ if(nav&&!document.querySelector('[data-view="employees"]')){
+  var b=document.createElement('button');b.className='nav-btn';b.dataset.view='employees';b.textContent='العمال والمرتبات';
+  nav.parentNode.insertBefore(b,nav);
+  var sec=document.createElement('section');sec.className='view';sec.id='view-employees';
+  sec.innerHTML='<h3>العمال والمرتبات</h3><p class="muted">سجل حضور النهارده بدوسة واحدة، والبرنامج يحسب الشهر والإضافي والصافي لوحده.</p><div id="emp-body"></div>';
+  var main=document.querySelector('main')||document.body;main.appendChild(sec);
+  b.onclick=function(){document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='view-employees')});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x===b)});var tt=document.getElementById('view-title');if(tt)tt.textContent='العمال والمرتبات';render();};
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<script>
+(function(){
+var KEY='daftarak_tamween';
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.items)return d;}catch(e){}return{items:[],cards:[],moves:[],gov:{}};}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function month(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}
+function today(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
+function stockOf(d,it){var s=+it.opening||0;d.moves.forEach(function(m){if(m.itemId===it.id)s+=(m.type==='in'?1:-1)*(+m.qty||0);});return s;}
+function num(v){return (Math.round(v*100)/100).toLocaleString('ar-EG');}
+function render(){
+ var d=load(),m=month(),el=document.getElementById('tmn-body');if(!el)return;
+ var low=d.items.filter(function(it){return stockOf(d,it)<=(+it.alert||0);});
+ var notYet=d.cards.filter(function(c){return c.lastMonth!==m;});
+ var outMonth=0;d.moves.forEach(function(mv){if(mv.type==='out'&&String(mv.date).slice(0,7)===m)outMonth+=+mv.qty||0;});
+ var g=d.gov[m]||{due:0,paid:0};
+ var html='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
+  +'<button class="btn primary" id="tmn-add-item">إضافة صنف تموين</button>'
+  +'<button class="btn primary" id="tmn-add-card">إضافة بطاقة</button>'
+  +'<button class="btn" id="tmn-audit">جرد سريع</button></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
+  +'<div class="card" style="padding:14px;min-width:170px"><div class="muted">أصناف قربت تخلص</div><b style="font-size:24px">'+low.length+'</b></div>'
+  +'<div class="card" style="padding:14px;min-width:170px"><div class="muted">بطاقات لسه ما صرفتش الشهر ده</div><b style="font-size:24px">'+notYet.length+'</b></div>'
+  +'<div class="card" style="padding:14px;min-width:170px"><div class="muted">إجمالي كميات الصرف الشهر ده</div><b style="font-size:24px">'+num(outMonth)+'</b></div>'
+  +'<div class="card" style="padding:14px;min-width:170px"><div class="muted">باقي حسابك مع الجهة الشهر ده</div><b style="font-size:24px">'+num((+g.due||0)-(+g.paid||0))+' جنيه</b></div></div>';
+ html+='<h4>مخزون التموين</h4>';
+ if(!d.items.length)html+='<p class="muted">لسه مفيش أصناف. دوس «إضافة صنف تموين» وحط السكر والزيت والأرز والرصيد اللي عندك دلوقتي.</p>';
+ d.items.forEach(function(it){
+  var s=stockOf(d,it),isLow=s<=(+it.alert||0);
+  html+='<div class="card" style="margin-bottom:10px;padding:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>'+esc(it.name)+'</b>'
+   +'<span style="'+(isLow?'color:#c0392b;font-weight:bold':'')+'">الموجود: '+num(s)+' '+esc(it.unit||'')+(isLow?' — قرب يخلص':'')+'</span></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" data-in="'+it.id+'">استلام من الجهة</button>'
+   +'<button class="btn small" data-out="'+it.id+'">صرف</button>'
+   +'<button class="btn small" data-del-item="'+it.id+'">حذف الصنف</button></div></div>';
+ });
+ html+='<h4 style="margin-top:20px">بطاقات العملاء</h4>';
+ if(!d.cards.length)html+='<p class="muted">لسه مفيش بطاقات. ضيف بطاقات الناس اللي بتصرف عندك عشان تعرف مين صرف ومين لسه قبل ما الشهر يخلص.</p>';
+ d.cards.forEach(function(c){
+  var done=c.lastMonth===m;
+  html+='<div class="card" style="margin-bottom:10px;padding:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>'+esc(c.name)+'</b>'
+   +'<span style="'+(done?'color:#14663c':'color:#c0392b;font-weight:bold')+'">'+(done?'صرف الشهر ده ✓':'لسه ما صرفش الشهر ده')+'</span></div>'
+   +'<div class="muted">رقم البطاقة: '+esc(c.cardNo||'—')+' · الأفراد: '+(c.members||'—')+(c.phone?' · '+esc(c.phone):'')+'</div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+   +(done?'':'<button class="btn small primary" data-done="'+c.id+'">صرف خلاص</button>')
+   +(c.phone&&!done?'<a class="btn small" target="_blank" href="https://wa.me/2'+esc(String(c.phone).replace(/\D/g,''))+'?text='+encodeURIComponent('أهلًا '+c.name+'، لسه ما صرفتش تموين الشهر ده، عدّي علينا قبل ما الشهر يخلص عشان حقك ما يضيعش.')+'">تذكير واتساب</a>':'')
+   +'<button class="btn small" data-del-card="'+c.id+'">حذف البطاقة</button></div></div>';
+ });
+ html+='<h4 style="margin-top:20px">حسابك مع الجهة — الشهر ده</h4>'
+  +'<div class="card" style="padding:14px;display:flex;gap:14px;flex-wrap:wrap">'
+  +'<label>مستحقاتك وعمولتك <input type="number" id="tmn-due" value="'+(g.due||0)+'" style="width:120px;padding:8px"> جنيه</label>'
+  +'<label>اللي قبضته <input type="number" id="tmn-paid" value="'+(g.paid||0)+'" style="width:120px;padding:8px"> جنيه</label>'
+  +'<span><b>الباقي ليك: '+num((+g.due||0)-(+g.paid||0))+' جنيه</b></span></div>';
+ var recent=d.moves.slice(-8).reverse();
+ if(recent.length){
+  html+='<h4 style="margin-top:20px">آخر حركات التموين</h4>';
+  recent.forEach(function(mv){
+   var it=d.items.filter(function(x){return x.id===mv.itemId;})[0];
+   html+='<div class="muted" style="padding:4px 0">'+esc(mv.date)+' — '+(mv.type==='in'?'استلام':'صرف')+' '+num(+mv.qty||0)+' '+(it?esc(it.unit||''):'')+' '+(it?esc(it.name):'صنف محذوف')+(mv.note?' · '+esc(mv.note):'')+'</div>';
+  });
+ }
+ el.innerHTML=html;
+ document.getElementById('tmn-add-item').onclick=function(){
+  var name=prompt('اسم صنف التموين (سكر، زيت، أرز...)');if(!name)return;
+  var unit=prompt('الوحدة: كيلو أو علبة أو كيس؟','كيلو')||'';
+  var opening=parseFloat(prompt('الرصيد الموجود عندك دلوقتي كام؟','0'))||0;
+  var alertAt=parseFloat(prompt('ينبهك لما يوصل لكام؟','5'))||0;
+  d.items.push({id:'t'+Date.now(),name:name,unit:unit,opening:opening,alert:alertAt});save(d);render();
+ };
+ document.getElementById('tmn-add-card').onclick=function(){
+  var name=prompt('اسم صاحب البطاقة');if(!name)return;
+  var cardNo=prompt('رقم البطاقة','')||'';
+  var phone=prompt('رقم الموبايل (للتذكير واتساب)','')||'';
+  var members=parseInt(prompt('عدد الأفراد؟','1'))||1;
+  d.cards.push({id:'c'+Date.now(),name:name,cardNo:cardNo,phone:phone,members:members,lastMonth:''});save(d);render();
+ };
+ document.getElementById('tmn-audit').onclick=function(){
+  if(!d.items.length){alert('ضيف أصناف التموين الأول');return;}
+  var lines=[];
+  d.items.forEach(function(it){
+   var s=stockOf(d,it);
+   var actual=prompt('جرد '+it.name+': المفروض موجود '+num(s)+' '+it.unit+'، الموجود فعليًا في المحل كام؟',s);
+   if(actual===null)return;
+   var diff=(parseFloat(actual)||0)-s;
+   lines.push(it.name+': '+(diff===0?'مظبوط ✓':diff<0?'عجز '+num(-diff)+' '+it.unit:'زيادة '+num(diff)+' '+it.unit));
+  });
+  alert('نتيجة الجرد:\n'+lines.join('\n'));
+ };
+ el.querySelectorAll('[data-in]').forEach(function(b){b.onclick=function(){
+  var qty=parseFloat(prompt('استلمت كام من الجهة؟','0'))||0;if(qty<=0)return;
+  d.moves.push({id:'m'+Date.now(),date:today(),type:'in',itemId:b.dataset.in,qty:qty,note:''});save(d);render();
+ };});
+ el.querySelectorAll('[data-out]').forEach(function(b){b.onclick=function(){
+  var it=d.items.filter(function(x){return x.id===b.dataset.out;})[0];
+  var qty=parseFloat(prompt('صرفت كام '+it.name+'؟','0'))||0;if(qty<=0)return;
+  if(qty>stockOf(d,it)&&!confirm('الكمية أكبر من الرصيد الموجود في البرنامج. تسجلها برضو؟'))return;
+  var note=prompt('لعميل مين؟ اكتب الاسم أو سيبها فاضية','')||'';
+  d.moves.push({id:'m'+Date.now(),date:today(),type:'out',itemId:it.id,qty:qty,note:note});
+  if(note){var c=d.cards.filter(function(x){return x.name===note;})[0];if(c)c.lastMonth=m;}
+  save(d);render();
+ };});
+ el.querySelectorAll('[data-done]').forEach(function(b){b.onclick=function(){
+  var c=d.cards.filter(function(x){return x.id===b.dataset.done;})[0];if(c)c.lastMonth=m;save(d);render();
+ };});
+ el.querySelectorAll('[data-del-item]').forEach(function(b){b.onclick=function(){
+  if(confirm('حذف الصنف ده؟ حركاته القديمة هتفضل في آخر الحركات.')){d.items=d.items.filter(function(x){return x.id!==b.dataset.delItem;});save(d);render();}
+ };});
+ el.querySelectorAll('[data-del-card]').forEach(function(b){b.onclick=function(){
+  if(confirm('حذف البطاقة دي؟')){d.cards=d.cards.filter(function(x){return x.id!==b.dataset.delCard;});save(d);render();}
+ };});
+ document.getElementById('tmn-due').onchange=function(){d.gov[m]=d.gov[m]||{};d.gov[m].due=parseFloat(this.value)||0;save(d);render();};
+ document.getElementById('tmn-paid').onchange=function(){d.gov[m]=d.gov[m]||{};d.gov[m].paid=parseFloat(this.value)||0;save(d);render();};
+}
+function init(){
+ var nav=document.querySelector('.nav-btn[data-view="settings"]');
+ if(nav&&!document.querySelector('[data-view="tamween"]')){
+  var b=document.createElement('button');b.className='nav-btn';b.dataset.view='tamween';b.textContent='قسم التموين';
+  nav.parentNode.insertBefore(b,nav);
+  var sec=document.createElement('section');sec.className='view';sec.id='view-tamween';
+  sec.innerHTML='<h3>قسم التموين</h3><p class="muted">اللي جهاز التموين ما بيقدموش: مخزونك، مين صرف ومين لسه، جردك، وحسابك مع الجهة.</p><div id="tmn-body"></div>';
+  var main=document.querySelector('main')||document.body;main.appendChild(sec);
+  b.onclick=function(){document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='view-tamween');});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x===b);});var tt=document.getElementById('view-title');if(tt)tt.textContent='قسم التموين';render();};
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<script>
+(function(){
+function init(){
+ var view=document.getElementById('view-items');if(!view||document.getElementById('imp-items'))return;
+ var wrap=document.createElement('div');wrap.style.cssText='margin:12px 0;display:flex;gap:10px;flex-wrap:wrap';
+ wrap.innerHTML='<button class="btn primary" id="imp-items">استيراد أصناف من ملف</button><input type="file" id="imp-file" accept=".json,.csv" hidden><span class="muted">ملف أصناف جاهز من علي طاهر، الأصناف تنزل في المخزون على طول</span>';
+ view.insertBefore(wrap,view.children[1]||null);
+ document.getElementById('imp-items').onclick=function(){document.getElementById('imp-file').click();};
+ document.getElementById('imp-file').onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){
+   try{
+    var items=[];
+    if(f.name.toLowerCase().endsWith('.csv')){
+     var lines=String(r.result).split(/\r?\n/).filter(function(l){return l.trim()});
+     var head=lines[0].split(',').map(function(x){return x.trim()});
+     lines.slice(1).forEach(function(l){var p=l.split(',');var o={};head.forEach(function(k,i){o[k]=(p[i]||'').trim()});items.push(o);});
+    }else{var j=JSON.parse(String(r.result));items=Array.isArray(j)?j:(j.items||[]);}
+    var st=JSON.parse(localStorage.getItem('daftarak-state-v1'));
+    if(!st){alert('افتح البرنامج واعمل إعداد المحل الأول، وبعدين استورد الأصناف.');return;}
+    var added=0,updated=0;
+    items.forEach(function(it){
+     var name=String(it.name||it['الاسم']||'').trim();if(!name)return;
+     var rec={name:name,cat:String(it.cat||it['القسم']||'عام'),unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
+     var ex=st.items.filter(function(x){return x.name===name})[0];
+     if(ex){Object.assign(ex,rec);updated++;}else{rec.id='i'+Date.now()+Math.random().toString(36).slice(2,7);st.items.push(rec);added++;}
+    });
+    localStorage.setItem('daftarak-state-v1',JSON.stringify(st));
+    alert('تم استيراد الأصناف: '+added+' صنف جديد و'+updated+' صنف اتحدث. البرنامج هيعيد التحميل.');
+    location.reload();
+   }catch(e){alert('الملف ده مش ملف أصناف صالح. ابعته لعلي طاهر يجهزهولك.');}
+  };
+  r.readAsText(f);
+ };
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body>
 </html>
