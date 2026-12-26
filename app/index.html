@@ -1310,7 +1310,8 @@ function downloadInvoice(id){
     +'.sum-row{display:flex;justify-content:space-between;padding:7px 0;font-weight:700}'
     +'.sum-row.total{font-size:1.3rem;font-weight:900;border-top:2px solid #e2e8f0;margin-top:6px;padding-top:12px}'
     +'@media print{body{background:#fff;padding:0}.receipt{border:0}}'
-    +'</style></head><body>'+receiptHTML(inv)+'</body></html>';
+    +'</style></head><body>'+receiptHTML(inv)+'
+</body></html>';
   downloadFile("invoice-"+inv.no+".html",html,"text/html;charset=utf-8");
   toast("اتنزّلت الفاتورة ملف. افتحه واطبعه أو ابعته للعميل");
 }
@@ -1638,6 +1639,23 @@ document.addEventListener("keydown",function(ev){
   if(saved){
     state=saved;dirty=false;startApp();
   }
+})();
+</script>
+
+<script>
+(function(){
+var KEY="DAFTARAK-76bca064fa54b2c3df18df3691451dc4",TRIAL=14;
+function sha256(ascii){function rr(v,a){return (v>>>a)|(v<<(32-a));}var mp=Math.pow,mw=mp(2,32),i,j,result='';var words=[],abl=ascii.length*8;var hash=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[];var pc=k.length,isC={};for(var cand=2;pc<64;cand++){if(!isC[cand]){for(i=0;i<313;i+=cand){isC[i]=cand;}hash[pc]=(mp(cand,.5)*mw)|0;k[pc++]=(mp(cand,1/3)*mw)|0;}}ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(i=0;i<ascii.length;i++){j=ascii.charCodeAt(i);if(j>>8)return '';words[i>>2]|=j<<((3-i)%4)*8;}words[words.length]=(abl/mw)|0;words[words.length]=abl;for(j=0;j<words.length;){var w=words.slice(j,j+=16),oh=hash;hash=hash.slice(0,8);for(i=0;i<64;i++){var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4],t=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0),t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));hash=[(t+t2)|0].concat(hash);hash[4]=(hash[4]+t)|0;}for(i=0;i<8;i++){hash[i]=(hash[i]+oh[i])|0;}}for(i=0;i<8;i++){for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;result+=((b<16)?'0':'')+b.toString(16);}}return result;}
+function deviceId(){var d=localStorage.getItem('daftarak_device');if(!d){d='DFT-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('daftarak_device',d);}return d;}
+function sign(dev,months,expiry){return sha256(KEY+'|'+dev+'|'+months+'|'+expiry).slice(0,10).toUpperCase();}
+function checkCode(code){var p=(code||'').trim().toUpperCase().split('-');if(p.length!==4||p[0]!=='DAFTARAK')return null;var months=parseInt(p[1],10),expiry=parseInt(p[2],10);if([1,3,6,12,1200].indexOf(months)<0||!expiry)return null;if(sign(deviceId(),months,expiry)!==p[3])return null;return{months:months,expiry:expiry};}
+function state(){var first=localStorage.getItem('daftarak_first');if(!first){first=String(Date.now());localStorage.setItem('daftarak_first',first);}var trialEnd=+first+TRIAL*864e5;var lic=null;try{lic=JSON.parse(localStorage.getItem('daftarak_license')||'null');}catch(e){}var now=Date.now();if(lic&&lic.expiry>now)return{ok:true,until:lic.expiry};if(now<trialEnd)return{ok:true,trial:true,until:trialEnd};return{ok:false};}
+function fmt(t){return new Date(t).toLocaleDateString('ar-EG');}
+function showLock(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(20,30,25,.92);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:sans-serif';d.innerHTML='<div style="background:#fff;border-radius:16px;padding:28px;max-width:420px;width:90%;text-align:center;direction:rtl"><h2 style="margin:0 0 10px">انتهت التجربة المجانية</h2><p>للاستمرار في استخدام دفترك، ابعت رقم جهازك لعلي طاهر على واتساب 01067073457 وادفع الاشتراك، وهيبعتلك كود التفعيل.</p><p style="background:#f2f2f2;padding:10px;border-radius:8px;font-size:20px;letter-spacing:1px">'+deviceId()+'</p><p>شهر 200 جنيه / 200 ريال — 3 شهور 540 — 6 شهور 1020 — سنة 1800</p><input id="dft-code" placeholder="حط كود التفعيل هنا" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;text-align:center;font-size:16px;box-sizing:border-box"><button id="dft-act" style="width:100%;margin-top:12px;padding:12px;background:#14663c;color:#fff;border:0;border-radius:8px;font-size:17px;cursor:pointer">تفعيل</button><p id="dft-msg" style="color:#c00"></p></div>';document.body.appendChild(d);document.getElementById('dft-act').onclick=function(){var r=checkCode(document.getElementById('dft-code').value);if(!r){document.getElementById('dft-msg').textContent='الكود مش صحيح أو مش لجهازك، اتأكد وحاول تاني';return;}localStorage.setItem('daftarak_license',JSON.stringify(r));alert('تم التفعيل بنجاح، اشتراكك شغال لحد '+fmt(r.expiry));location.reload();};}
+var s=state();
+if(!s.ok){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showLock);else showLock();}
+else{var days=Math.ceil((s.until-Date.now())/864e5);if(days<=5){setTimeout(function(){alert((s.trial?'تجربتك المجانية':'اشتراكك')+' فاضل عليه '+days+' يوم وينتهي '+fmt(s.until)+'. للتجديد كلم علي طاهر واتساب 01067073457 وابعت رقم جهازك: '+deviceId());},800);}}
+window.daftarakDeviceId=deviceId;
 })();
 </script>
 </body>
