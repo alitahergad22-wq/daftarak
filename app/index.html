@@ -1891,5 +1891,77 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+
+<script>
+(function(){
+var KEY='daftarak_supplier_invoices';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function state(){try{return JSON.parse(localStorage.getItem('daftarak-state-v1'))}catch(e){return null}}
+function render(){
+ var el=document.getElementById('supinv-body');if(!el)return;
+ var d=load(),st=state(),sups=st?st.suppliers:[];
+ var html='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><select id="supinv-sup" style="padding:10px"><option value="">اختار المورد</option>'+sups.map(function(s){return '<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>'}).join('')+'</select>'
+ +'<button class="btn primary" id="supinv-add">رفع صورة فاتورة مورد</button><input type="file" id="supinv-file" accept="image/*,.pdf" hidden>'
+ +'<button class="btn" id="supinv-import">استيراد أصناف فاتورة لمورد</button><input type="file" id="supinv-impfile" accept=".json,.csv" hidden></div>';
+ if(!d.length)html+='<p class="muted">لسه مفيش فواتير موردين مرفوعة.</p>';
+ d.slice().reverse().forEach(function(inv,i){
+  html+='<div class="card" style="margin-bottom:10px;padding:14px"><b>'+esc(inv.supplier)+'</b> <span class="muted">'+esc(inv.date)+' — '+esc(inv.amount||0)+' جنيه</span>'
+  +(inv.img?'<div style="margin-top:10px"><img src="'+inv.img+'" style="max-width:100%;border-radius:10px"></div>':'<div class="muted" style="margin-top:6px">'+esc(inv.fileName||'')+'</div>')
+  +'<div style="margin-top:8px"><button class="btn small" data-supdel="'+(d.length-1-i)+'">حذف</button></div></div>';
+ });
+ el.innerHTML=html;
+ document.getElementById('supinv-add').onclick=function(){document.getElementById('supinv-file').click();};
+ document.getElementById('supinv-file').onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var sup=document.getElementById('supinv-sup').value||prompt('اسم المورد؟');if(!sup)return;
+  var amount=parseFloat(prompt('إجمالي الفاتورة كام جنيه؟','0'))||0;
+  var r=new FileReader();
+  r.onload=function(){
+   d.push({supplier:sup,date:new Date().toISOString().slice(0,10),amount:amount,fileName:f.name,img:f.type.indexOf('image')===0?r.result:null});
+   save(d);
+   var st2=state();
+   if(st2){var ex=st2.suppliers.filter(function(x){return x.name===sup})[0];if(!ex){ex={id:'s'+Date.now(),name:sup,phone:'',balance:0};st2.suppliers.push(ex);}ex.balance=(ex.balance||0)+amount;localStorage.setItem('daftarak-state-v1',JSON.stringify(st2));}
+   alert('اتحفظت فاتورة '+sup+' واتسجلت على حسابه. البرنامج هيعيد التحميل.');location.reload();
+  };
+  r.readAsDataURL(f);
+ };
+ document.getElementById('supinv-import').onclick=function(){document.getElementById('supinv-impfile').click();};
+ document.getElementById('supinv-impfile').onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var sup=document.getElementById('supinv-sup').value||prompt('اسم المورد؟');if(!sup)return;
+  var r=new FileReader();
+  r.onload=function(){
+   try{
+    var items=[];
+    if(f.name.toLowerCase().endsWith('.csv')){var lines=String(r.result).split(/\r?\n/).filter(function(l){return l.trim()});var head=lines[0].split(',').map(function(x){return x.trim()});lines.slice(1).forEach(function(l){var p=l.split(',');var o={};head.forEach(function(k,i){o[k]=(p[i]||'').trim()});items.push(o);});}
+    else{var j=JSON.parse(String(r.result));items=Array.isArray(j)?j:(j.items||[]);}
+    var st2=state();if(!st2){alert('اعمل إعداد المحل الأول.');return;}
+    var total=0,added=0;
+    items.forEach(function(it){var name=String(it.name||it['الاسم']||'').trim();if(!name)return;
+     var rec={name:name,cat:String(it.cat||it['القسم']||'عام'),unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
+     total+=rec.buy*rec.qty;
+     var ex=st2.items.filter(function(x){return x.name===name})[0];
+     if(ex){ex.qty=(ex.qty||0)+rec.qty;ex.buy=rec.buy||ex.buy;ex.sell=rec.sell||ex.sell;}else{rec.id='i'+Date.now()+Math.random().toString(36).slice(2,7);st2.items.push(rec);added++;}
+    });
+    var exs=st2.suppliers.filter(function(x){return x.name===sup})[0];if(!exs){exs={id:'s'+Date.now(),name:sup,phone:'',balance:0};st2.suppliers.push(exs);}exs.balance=(exs.balance||0)+total;
+    localStorage.setItem('daftarak-state-v1',JSON.stringify(st2));
+    d.push({supplier:sup,date:new Date().toISOString().slice(0,10),amount:Math.round(total),fileName:f.name,img:null});save(d);
+    alert('تم: '+added+' صنف جديد نزل المخزون، وإجمالي الفاتورة '+Math.round(total)+' جنيه اتسجل على حساب '+sup+'. البرنامج هيعيد التحميل.');location.reload();
+   }catch(e){alert('الملف ده مش ملف أصناف صالح. ابعته لعلي طاهر يجهزهولك.');}
+  };
+  r.readAsText(f);
+ };
+ el.querySelectorAll('[data-supdel]').forEach(function(b){b.onclick=function(){if(confirm('حذف الفاتورة دي؟')){d.splice(+b.dataset.supdel,1);save(d);render();}};});
+}
+function init(){
+ var view=document.getElementById('view-suppliers');if(!view||document.getElementById('supinv-body'))return;
+ var wrap=document.createElement('div');wrap.innerHTML='<h3 style="margin-top:22px">فواتير الموردين بالصور</h3><p class="muted">صور فاتورة المورد وارفعها هنا، هتتخزن مع اسمه وتاريخها ومبلغها ويتسجل المبلغ على حسابه. ولو معاك ملف أصناف الفاتورة جاهز، استورده واختار المورد فتنزل الأصناف في المخزون والفاتورة على حسابه.</p><div id="supinv-body"></div>';
+ view.appendChild(wrap);render();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body>
 </html>
