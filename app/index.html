@@ -2756,6 +2756,8 @@ function lockScreen(force){
  };
 }
 function switchUser(){
+ if(typeof cart!=='undefined'&&cart.length&&!confirm('في فاتورة بيع لسه ما اتحفظتش. تبديل المستخدم هيلغيها. تكمل؟'))return;
+ if(typeof cart!=='undefined'&&cart.length){cart=[];if(typeof renderCart==='function')renderCart();}
  sessionStorage.removeItem('daftarak_role');
  sessionStorage.removeItem('daftarak_worker_id');
  sessionStorage.removeItem('daftarak_worker_name');
@@ -2770,7 +2772,8 @@ function applyRole(){
   document.body.classList.remove('worker-search-only','worker-collect-only','worker-no-returns','worker-no-debts','worker-cash-entry-only','worker-no-expenses','worker-no-payout-customer','worker-no-payout-owner','worker-no-cash-in','worker-no-dash-cards');
   document.querySelectorAll('.nav-btn').forEach(function(b){b.style.display='';});
   document.querySelectorAll('.nav-group').forEach(function(g){g.style.display='';});
-  if(chip)chip.textContent=role==='owner'?'صاحب المحل':'';
+  if(chip)chip.textContent=role==='owner'?'المستخدم الحالي: صاحب المحل':'';
+  if(role==='owner'&&document.getElementById('v2-dash'))renderDash();
   return;
  }
  var w=currentWorker();
@@ -2790,7 +2793,7 @@ function applyRole(){
   b.style.display=canView(b.dataset.view,perms)?'':'none';
  });
  document.querySelectorAll('.nav-group').forEach(function(g){g.style.display='none';});
- if(chip)chip.textContent='عامل: '+w.name;
+ if(chip)chip.textContent='المستخدم الحالي: '+w.name;
  var order=['pos','dashboard','items','customers','purchaseOrders','suppliers','cash','reports','daily','shortages','movement','labels','checks','employees','tamween','settings'];
  var first=order.filter(function(v){return canView(v,perms)})[0];
  if(first)gotoView(first);
@@ -2827,13 +2830,103 @@ function protectPermissions(){
   }
  },true);
 }
+
+function currentUserInfo(){
+ var role=sessionStorage.getItem('daftarak_role');
+ if(role==='worker'){
+  var d=ensureWorkers(load());
+  var id=sessionStorage.getItem('daftarak_worker_id');
+  var idx=-1,w=null;
+  d.workers.forEach(function(x,i){if(x.id===id){idx=i;w=x;}});
+  if(w)return{role:'worker',id:w.id,name:w.name,number:idx+1,label:'عامل رقم '+(idx+1)};
+ }
+ if(role==='owner')return{role:'owner',id:'owner',name:'صاحب المحل',number:null,label:'صاحب المحل'};
+ return{role:null,id:null,name:'لسه ما سجلتش دخول',number:null,label:'دوس وسجّل دخول'};
+}
+function currentUserCardHTML(){
+ var u=currentUserInfo();
+ return '<div style="display:flex;justify-content:flex-start;margin-bottom:12px">'
+ +'<button type="button" id="v2-current-user-card" title="دوس عشان تبدّل المستخدم" '
+ +'style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:#14663c;color:#fff;border:0;border-radius:12px;cursor:pointer;font-family:inherit;text-align:right;box-shadow:0 4px 14px rgba(20,102,60,.25)">'
+ +'<span style="font-size:22px;line-height:1">👤</span>'
+ +'<span><span style="display:block;font-weight:900;font-size:16px;line-height:1.25">'+esc(u.name)+'</span>'
+ +'<span style="display:block;font-size:13px;opacity:.88;line-height:1.25">'+esc(u.label)+' · دوس للتبديل 🔁</span></span>'
+ +'</button></div>';
+}
+function openSwitchUserModal(){
+ var old=document.getElementById('v2-switch-modal');if(old)old.remove();
+ var d=ensureWorkers(load());
+ var u=currentUserInfo();
+ var opts='<option value="owner">👑 صاحب المحل'+(u.role==='owner'?' (الحالي)':'')+'</option>'
+  +d.workers.map(function(w,i){return '<option value="'+esc(w.id)+'">👤 '+esc(w.name)+' — عامل رقم '+(i+1)+(u.id===w.id?' (الحالي)':'')+'</option>';}).join('');
+ var overlay=document.createElement('div');
+ overlay.id='v2-switch-modal';
+ overlay.style.cssText='position:fixed;inset:0;background:rgba(13,59,36,.72);z-index:100001;display:flex;align-items:center;justify-content:center;padding:18px;font-family:sans-serif';
+ overlay.innerHTML='<form id="v2-switch-form" style="background:#fffdf7;color:#17251c;border-radius:18px;padding:26px;width:100%;max-width:440px;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
+  +'<h3 style="margin:0 0 6px;font-size:22px">تبديل المستخدم</h3>'
+  +'<p style="margin:0 0 16px;color:#4d5f53">اللي فاتح دلوقتي: <b>'+esc(u.name)+'</b> ('+esc(u.label)+'). اختار مين هيكمل ويدخل رقم السر بتاعه.</p>'
+  +'<label style="display:block;font-weight:800;margin:0 0 12px">المستخدم الجديد'
+  +'<select id="v2-switch-who" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:13px;border:1.5px solid #cbd5c0;border-radius:11px;font-size:17px;background:#fff;font-family:inherit">'+opts+'</select></label>'
+  +'<label style="display:block;font-weight:800;margin:0 0 12px">رقم السر / كلمة المرور'
+  +'<input id="v2-switch-pin" type="password" autocomplete="current-password" placeholder="رقم السر بتاعه" '
+  +'style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:13px;border:1.5px solid #cbd5c0;border-radius:11px;font-size:17px;text-align:center"></label>'
+  +'<p id="v2-switch-error" style="display:none;color:#b42318;font-weight:800;margin:4px 0 12px"></p>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button type="submit" class="btn primary" style="flex:1;min-width:150px">تبديل ودخول</button>'
+  +'<button type="button" id="v2-switch-cancel" class="btn" style="flex:1;min-width:120px">إلغاء</button>'
+  +'</div></form>';
+ document.body.appendChild(overlay);
+ var form=document.getElementById('v2-switch-form');
+ var err=document.getElementById('v2-switch-error');
+ var pin=document.getElementById('v2-switch-pin');
+ setTimeout(function(){pin.focus()},30);
+ function close(){overlay.remove();document.removeEventListener('keydown',onKey,true);}
+ function onKey(ev){if(ev.key==='Escape'){ev.preventDefault();close();}}
+ document.addEventListener('keydown',onKey,true);
+ document.getElementById('v2-switch-cancel').onclick=close;
+ overlay.addEventListener('click',function(ev){if(ev.target===overlay)close();});
+ form.onsubmit=async function(ev){
+  ev.preventDefault();
+  err.style.display='none';
+  var who=document.getElementById('v2-switch-who').value;
+  var secret=pin.value;
+  var dd=ensureWorkers(load());
+  var target=null;
+  if(who==='owner'){
+   if(dd.ownerPass&&await hash(secret)!==dd.ownerPass){err.textContent='كلمة مرور صاحب المحل غلط';err.style.display='block';pin.select();return;}
+   target={role:'owner',id:'owner',name:'صاحب المحل'};
+  }else{
+   var w=dd.workers.filter(function(x){return x.id===who})[0];
+   if(!w||await hash(secret)!==w.pinHash){err.textContent='رقم السر غلط';err.style.display='block';pin.select();return;}
+   target={role:'worker',id:w.id,name:w.name};
+  }
+  if(u.role===target.role&&u.id===target.id){err.textContent='ده المستخدم الحالي أصلًا';err.style.display='block';return;}
+  if(typeof cart!=='undefined'&&cart.length&&!confirm('في فاتورة بيع لسه ما اتحفظتش. تبديل المستخدم هيلغيها. تكمل؟'))return;
+  if(typeof cart!=='undefined'&&cart.length){cart=[];if(typeof renderCart==='function')renderCart();}
+  sessionStorage.setItem('daftarak_role',target.role);
+  if(target.role==='worker'){
+   sessionStorage.setItem('daftarak_worker_id',target.id);
+   sessionStorage.setItem('daftarak_worker_name',target.name);
+  }else{
+   sessionStorage.removeItem('daftarak_worker_id');
+   sessionStorage.removeItem('daftarak_worker_name');
+  }
+  close();applyRole();renderDash();
+ };
+}
 function switchUserButton(){
- var top=document.querySelector('.topbar');
- if(!top||document.getElementById('v2-switch-user'))return;
- var chip=document.createElement('span');chip.id='v2-current-user';chip.className='badge ok';
- var b=document.createElement('button');b.type='button';b.id='v2-switch-user';b.className='btn small';
- b.textContent='تبديل المستخدم';b.onclick=switchUser;
- top.appendChild(chip);top.appendChild(b);
+ if(document.getElementById('v2-switch-user'))return;
+ var box=document.createElement('div');box.id='v2-user-box';
+ box.style.cssText='margin:14px 10px 0;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.06);text-align:center';
+ var chip=document.createElement('div');chip.id='v2-current-user';
+ chip.style.cssText='color:#fff;font-weight:900;font-size:1rem;margin-bottom:9px';
+ var b=document.createElement('button');b.type='button';b.id='v2-switch-user';
+ b.style.cssText='width:100%;padding:12px 10px;background:#e79a1e;color:#17251c;border:0;border-radius:10px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit';
+ b.textContent='🔁 تبديل المستخدم / تسجيل خروج';b.onclick=switchUser;
+ box.appendChild(chip);box.appendChild(b);
+ var foot=document.querySelector('.side-foot');
+ if(foot&&foot.parentNode)foot.parentNode.insertBefore(box,foot);
+ else{var top=document.querySelector('.topbar');if(top)top.appendChild(box);}
 }
 /* ---------- 2: الحاسبة ---------- */
 function calculator(){
@@ -3252,7 +3345,7 @@ function renderDash(){
  if(!perms||perms.collect||perms.customers)searchTypes.push(['customer','بحث عن عميل']);
  if(!perms||perms.suppliers)searchTypes.push(['supplier','بحث عن مورد']);
  if(!searchTypes.length)searchTypes.push(['item','بحث عن صنف']);
- div.innerHTML='<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px">'
+ div.innerHTML=currentUserCardHTML()+'<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px">'
  +(d.shopLogo?'<img src="'+d.shopLogo+'" style="width:64px;height:64px;object-fit:contain;border-radius:14px;background:#fff">':'')
  +'<div style="flex:1"><div style="font-size:1.35rem;font-weight:900">'+esc(s&&s.shop?s.shop.name:'محلي')+'</div>'
  +'<div class="muted">دفترك — حسابات محلك من غير دفتر</div></div>'
@@ -3281,6 +3374,8 @@ function renderDash(){
   res.innerHTML=found.length?found.map(function(x){return '<button class="btn small" style="margin:3px" data-goto="'+(type.value==='item'?'items':type.value==='customer'?'customers':'suppliers')+'">'+esc(x.name)+(type.value==='item'?' — رقم '+String(x.code||'—').padStart(6,'0')+' — '+money(x.sell)+' — موجود '+x.qty:' — رصيد '+money(x.balance||0))+'</button>';}).join(''):'<span class="muted">مفيش نتيجة</span>';
   res.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){gotoView(b.dataset.goto);};});}
  q.oninput=search;type.onchange=search;
+ var userCard=document.getElementById('v2-current-user-card');
+ if(userCard)userCard.onclick=openSwitchUserModal;
 }
 
 
