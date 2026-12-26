@@ -1,0 +1,47 @@
+{
+  "name": "daftarak",
+  "version": "1.0.0",
+  "description": "دفترك — برنامج إدارة المحل",
+  "main": "main.js",
+  "author": "علي طاهر",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis",
+    "publish": "electron-builder --win nsis --publish always"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.alytaher.daftarak",
+    "productName": "دفترك",
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "app/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "دفترك",
+      "artifactName": "Daftarak-Setup.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "alitahergad22-wq",
+        "repo": "daftarak"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.0"
+  }
+}
