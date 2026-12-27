@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفترك — مراقبة المحل</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f1e8;color:#17251c;margin:0;padding:16px}
+.card{background:#fffdf7;border:1px solid #ddd3b8;border-radius:16px;padding:16px;margin-bottom:14px}
+h1{color:#14663c;font-size:1.4rem}h2{font-size:1.1rem}
+input,button,select{font-size:17px;padding:12px;border-radius:10px;border:1.5px solid #ddd3b8;box-sizing:border-box}
+input,select{width:100%;margin:6px 0}
+button{background:#14663c;color:#fff;border:0;font-weight:900;cursor:pointer}
+button.alt{background:#e79a1e;color:#17251c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:linear-gradient(135deg,#14663c,#1d8a52);color:#fff;border-radius:14px;padding:14px}
+.stat b{font-size:1.3rem;display:block}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eee3c8}
+.low{color:#b42318;font-weight:900}.muted{color:#4d5f53}
+</style></head><body>
+<h1>📱 دفترك — مراقبة المحل</h1>
+<div class="card" id="login">
+ <p>سجل دخولك بنفس حساب المراقبة اللي عملته في البرنامج على الكمبيوتر.</p>
+ <input id="email" type="email" placeholder="الإيميل">
+ <input id="pass" type="password" placeholder="كلمة المرور">
+ <button id="go" style="width:100%">دخول</button>
+ <p id="msg" class="low"></p>
+</div>
+<div id="main" style="display:none">
+ <div class="card"><b id="shop"></b><div class="muted" id="updated"></div>
+ <select id="device" style="display:none"></select>
+ <button class="alt" id="refresh" style="width:100%">تحديث</button>
+ <button id="logout" style="width:100%;margin-top:8px;background:#eee;color:#17251c">تسجيل خروج</button></div>
+ <div class="grid" id="stats"></div>
+ <div class="card"><h2>🔎 المخزون</h2>
+ <input id="q" placeholder="ابحث بالاسم أو رقم الصنف أو الباركود">
+ <div id="items"></div></div>
+ <div class="card"><h2>🧾 آخر الفواتير</h2><div id="invoices"></div></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+var CFG={apiKey:"AIzaSyClgj68gpa8Vm1OhukLsQUiNpLWb34UBLY",authDomain:"daftarak-25ba3.firebaseapp.com",projectId:"daftarak-25ba3",storageBucket:"daftarak-25ba3.firebasestorage.app",messagingSenderId:"863546158834",appId:"1:863546158834:web:7930a99135f7c60181aa6b"};
+var auth=null,db=null,uid=null,dev=null,items=[],cur='جنيه';
+if(typeof firebase==='undefined'){document.getElementById('msg').textContent='مفيش إنترنت أو مكتبة Firebase ما اتحملتش، اتأكد من النت وحدّث الصفحة.';}
+else{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(n){return (Math.round((+n||0)*100)/100).toLocaleString('ar-EG')+' '+cur}
+document.getElementById('go').onclick=function(){
+ if(!auth){document.getElementById('msg').textContent='مفيش إنترنت، اتأكد من النت وحدّث الصفحة.';return;}
+ auth.signInWithEmailAndPassword(document.getElementById('email').value.trim(),document.getElementById('pass').value)
+ .catch(function(e){document.getElementById('msg').textContent='الدخول ما تمش، راجع الإيميل وكلمة المرور والإنترنت.'});
+};
+document.getElementById('logout').onclick=function(){if(auth)auth.signOut()};
+document.getElementById('refresh').onclick=function(){loadAll()};
+document.getElementById('q').oninput=function(){renderItems(this.value)};
+document.getElementById('device').onchange=function(){dev=this.value;loadAll()};
+if(auth)auth.onAuthStateChanged(async function(u){
+ document.getElementById('login').style.display=u?'none':'block';
+ document.getElementById('main').style.display=u?'block':'none';
+ if(!u)return;uid=u.uid;
+ var snap=await db.collection('shops').doc(uid).collection('devices').get();
+ var sel=document.getElementById('device');sel.innerHTML='';
+ snap.forEach(function(d){var o=document.createElement('option');o.value=d.id;o.textContent=(d.data().shopName||d.id)+' — '+d.id;sel.appendChild(o)});
+ if(!snap.size){document.getElementById('shop').textContent='لسه مفيش محل مربوط بالحساب ده. افتح البرنامج على الكمبيوتر، من الإعدادات سجل دخول المراقبة ودوس «ارفع دلوقتي».';return}
+ sel.style.display=snap.size>1?'block':'none';dev=sel.value;loadAll();
+});
+async function loadAll(){
+ if(!uid||!dev)return;
+ var ref=db.collection('shops').doc(uid).collection('devices').doc(dev);
+ var doc=await ref.get();if(!doc.exists)return;
+ var d=doc.data();cur=d.currency||'جنيه';
+ document.getElementById('shop').textContent=d.shopName+' — '+d.deviceId;
+ document.getElementById('updated').textContent='آخر تحديث: '+(d.updatedAtMs?new Date(d.updatedAtMs).toLocaleString('ar-EG'):'—');
+ var s=d.summary||{};
+ document.getElementById('stats').innerHTML=
+  [['مبيعات النهارده',money(s.todaySales)],['ربح النهارده',money(s.todayProfit)],['الخزنة',money(s.cash)],['آجل عند العملاء',money(s.receivables)],['للموردين',money(s.payables)],['أصناف ناقصة',s.lowCount||0]]
+  .map(function(x){return '<div class="stat"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('');
+ var is=await ref.collection('items').get();items=[];is.forEach(function(x){items.push(x.data())});
+ items.sort(function(a,b){return (a.code||0)-(b.code||0)});
+ renderItems(document.getElementById('q').value);
+ var iv=await ref.collection('invoices').orderBy('date','desc').limit(50).get();
+ var rows=[];iv.forEach(function(x){rows.push(x.data())});
+ document.getElementById('invoices').innerHTML=rows.length?rows.map(function(i){
+  return '<div class="row"><span>فاتورة '+esc(i.no)+' — '+esc(i.customerName)+'<br><span class="muted">'+esc(String(i.date).slice(0,16).replace('T',' '))+'</span></span><b>'+money(i.total)+(i.remaining>0?'<br><span class="low">باقي '+money(i.remaining)+'</span>':'')+'</b></div>';
+ }).join(''):'<p class="muted">لسه مفيش فواتير مرفوعة.</p>';
+}
+function norm(v){return String(v==null?'':v).toLowerCase()
+ .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)})
+ .replace(/[ً-ٰٟـ]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+ .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^a-z0-9\u0621-\u064A]+/g,' ')
+ .replace(/\s+/g,' ').trim();}
+function itemMatch(i,q){
+ q=String(q||'').trim();if(!q)return true;
+ var d=q.replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/[\s-]/g,'');
+ if(/^\d+$/.test(d)&&(String(i.code||'')===String(parseInt(d,10))||String(i.code||'').padStart(6,'0')===d||String(i.barcode||'')===d))return true;
+ var name=norm(i.name),query=norm(q);if(!query)return true;
+ if(name.indexOf(query)>=0)return true;
+ if(query.split(' ').every(function(w){return name.indexOf(w)>=0}))return true;
+ return name.replace(/ /g,'').indexOf(query.replace(/ /g,''))>=0;
+}
+function renderItems(q){
+ var list=items.filter(function(i){return itemMatch(i,q)});
+ document.getElementById('items').innerHTML=list.length?list.slice(0,200).map(function(i){
+  var low=(+i.qty||0)<=(+i.min||0);
+  return '<div class="row"><span><b>'+esc(i.name)+'</b><br><span class="muted">رقم '+esc(i.code)+' — باركود '+esc(i.barcode)+'</span></span><span style="text-align:left"><b>'+money(i.sell)+'</b><br><span class="'+(low?'low':'')+'">'+(i.qty<=0?'خلص خالص':'باقي '+i.qty+' '+esc(i.unit))+'</span></span></div>';
+ }).join(''):'<p class="muted">مفيش صنف مطابق.</p>';
+}
+</script></body></html>

@@ -667,13 +667,33 @@ function normalizeDigits(v){
     .replace(/[\s-]/g,"");
 }
 function itemCodeLabel(i){return i&&i.code?String(i.code).padStart(6,"0"):"—"}
+/* تطبيع عربي للبحث: توحيد ة/ه وي/ى وأشكال الألف والهمزة والتشكيل
+   والمسافات المزدوجة وعلامات الترقيم، عشان البحث بتهجئة مختلفة يلاقي الصنف */
+function normalizeSearchText(v){
+  return String(v==null?"":v).toLowerCase()
+    .replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)})
+    .replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)})
+    .replace(/[ً-ٰٟـ]/g,"")
+    .replace(/[إأآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+    .replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[^a-z0-9\u0621-\u064A]+/g," ")
+    .replace(/\s+/g," ").trim();
+}
+window.daftarakNormalizeSearchText=normalizeSearchText;
 function itemMatchesQuery(i,q){
   q=String(q||"").trim();if(!q)return true;
-  if(i.name&&i.name.indexOf(q)>=0)return true;
   var d=normalizeDigits(q);
-  if(!/^\d+$/.test(d))return false;
-  return String(i.code||"")===String(parseInt(d,10))||itemCodeLabel(i)===d||String(i.barcode||"")===d;
+  if(/^\d+$/.test(d)&&(String(i.code||"")===String(parseInt(d,10))||itemCodeLabel(i)===d||String(i.barcode||"")===d))return true;
+  var name=normalizeSearchText(i.name),query=normalizeSearchText(q);
+  if(!query)return true;
+  if(name.indexOf(query)>=0)return true;
+  /* كل كلمات البحث لازم تظهر في الاسم، بأي ترتيب */
+  var words=query.split(" ");
+  if(words.every(function(w){return name.indexOf(w)>=0}))return true;
+  /* ومن غير مسافات خالص: «بلفونيره40» تلاقي «بلفونيره 40 وات» */
+  return name.replace(/ /g,"").indexOf(query.replace(/ /g,""))>=0;
 }
+window.daftarakItemMatchesQuery=itemMatchesQuery;
 function itemByCodeOrBarcode(q){
   var d=normalizeDigits(q);if(!/^\d+$/.test(d)||!state)return null;
   return state.items.filter(function(i){
@@ -1101,7 +1121,7 @@ function renderCustomers(){
   $("customers-summary").textContent=state.customers.length+" عميل — إجمالي الآجل اللي بره: "+money(receivables());
   var q=($("customers-search").value||"").trim();
   var list=state.customers.filter(function(c){
-      return !q||c.name.indexOf(q)>=0||(c.phone&&c.phone.indexOf(q)>=0)})
+      return !q||normalizeSearchText(c.name).indexOf(normalizeSearchText(q))>=0||(c.phone&&normalizeDigits(c.phone).indexOf(normalizeDigits(q))>=0)})
     .slice().sort(function(a,b){return b.balance-a.balance});
   $("customers-list").innerHTML=list.length?list.map(function(c){
     var intl=normalizePhone(c.phone);
@@ -1122,7 +1142,7 @@ function renderCustomers(){
 function renderSuppliers(){
   $("suppliers-summary").textContent=state.suppliers.length+" مورد — إجمالي اللي عليك للموردين: "+money(payables());
   var q=($("suppliers-search").value||"").trim();
-  var list=state.suppliers.filter(function(s){return !q||s.name.indexOf(q)>=0})
+  var list=state.suppliers.filter(function(s){return !q||normalizeSearchText(s.name).indexOf(normalizeSearchText(q))>=0})
     .slice().sort(function(a,b){return b.balance-a.balance});
   $("suppliers-list").innerHTML=list.length?list.map(function(s){
     return '<div class="row-card"><div class="grow"><div class="title">'+esc(s.name)+'</div>'
@@ -3368,7 +3388,8 @@ function renderDash(){
   var list=type.value==='item'?(s.items||[]):type.value==='customer'?(s.customers||[]):(s.suppliers||[]);
   var digits=v.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[\s-]/g,'');
   var found=list.filter(function(x){
-   if(x.name.indexOf(v)>=0)return true;
+   if(type.value==='item'&&window.daftarakItemMatchesQuery)return window.daftarakItemMatchesQuery(x,v);
+   if(window.daftarakNormalizeSearchText?window.daftarakNormalizeSearchText(x.name).indexOf(window.daftarakNormalizeSearchText(v))>=0:x.name.indexOf(v)>=0)return true;
    return type.value==='item'&&/^\d+$/.test(digits)&&(String(x.code||'')===String(parseInt(digits,10))||String(x.code||'').padStart(6,'0')===digits||String(x.barcode||'')===digits);
   }).slice(0,8);
   res.innerHTML=found.length?found.map(function(x){return '<button class="btn small" style="margin:3px" data-goto="'+(type.value==='item'?'items':type.value==='customer'?'customers':'suppliers')+'">'+esc(x.name)+(type.value==='item'?' — رقم '+String(x.code||'—').padStart(6,'0')+' — '+money(x.sell)+' — موجود '+x.qty:' — رصيد '+money(x.balance||0))+'</button>';}).join(''):'<span class="muted">مفيش نتيجة</span>';
@@ -3844,5 +3865,142 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+/* ===== دفترك 2.0.7: مراقبة المحل من الموبايل (Firebase) =====
+   البيانات الأصلية تفضل محلية على جهاز المحل. اللي بيترفع نسخة للمراقبة بس:
+   ملخص + فواتير + مخزون، تحت shops/{uid}/devices/{deviceId}
+   وقواعد الأمان تمنع أي حساب يشوف أو يعدل غير بياناته هو. */
+(function(){
+'use strict';
+var CFG={apiKey:"AIzaSyClgj68gpa8Vm1OhukLsQUiNpLWb34UBLY",authDomain:"daftarak-25ba3.firebaseapp.com",projectId:"daftarak-25ba3",storageBucket:"daftarak-25ba3.firebasestorage.app",messagingSenderId:"863546158834",appId:"1:863546158834:web:7930a99135f7c60181aa6b"};
+var LS='daftarak_monitor';
+function cfg(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}}
+function saveCfg(c){try{localStorage.setItem(LS,JSON.stringify(c))}catch(e){}}
+function st(){try{return JSON.parse(localStorage.getItem('daftarak-state-v1'))}catch(e){return null}}
+function deviceId(){return localStorage.getItem('daftarak_device')||(window.daftarakDeviceId?window.daftarakDeviceId():'DFT-UNKNOWN')}
+function r2(n){return Math.round((+n||0)*100)/100}
+var app=null,auth=null,db=null,syncing=false,lastHash='',lastSync=0;
+function initFb(){
+ if(app)return true;
+ if(typeof firebase==='undefined')return false;
+ app=firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();
+ try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+ return true;
+}
+function summaryOf(s){
+ var today=new Date().toDateString();
+ var inv=(s.invoices||[]).filter(function(i){return i.status!=='cancelled'});
+ var t=inv.filter(function(i){return new Date(i.date).toDateString()===today});
+ return{
+  todaySales:r2(t.reduce(function(a,i){return a+(+i.total||0)},0)),
+  todayProfit:r2(t.reduce(function(a,i){return a+(+i.total||0)-(+i.taxAmount||0)-(+i.cost||0)},0)),
+  todayInvoices:t.length,
+  cash:r2((s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?+x.amount||0:-(+x.amount||0))},0)),
+  receivables:r2((s.customers||[]).reduce(function(a,c){return a+Math.max(0,+c.balance||0)},0)),
+  payables:r2((s.suppliers||[]).reduce(function(a,x){return a+Math.max(0,+x.balance||0)},0)),
+  lowCount:(s.items||[]).filter(function(i){return (+i.qty||0)<=(+i.min||0)}).length,
+  itemsCount:(s.items||[]).length,invoicesCount:inv.length
+ };
+}
+function itemDoc(i){return{code:i.code||null,barcode:String(i.barcode||''),name:String(i.name||''),cat:String(i.cat||''),unit:String(i.unit||''),buy:+i.buy||0,sell:+i.sell||0,qty:+i.qty||0,min:+i.min||0}}
+function invDoc(i){return{no:i.no||null,date:String(i.date||''),customerName:String(i.customerName||''),method:String(i.method||''),status:String(i.status||''),subtotal:+i.subtotal||0,discount:+i.discount||0,taxAmount:+i.taxAmount||0,total:+i.total||0,paid:+i.paid||0,remaining:+i.remaining||0,
+ lines:(i.lines||[]).map(function(l){return{name:String(l.name||''),qty:+l.qty||0,unit:String(l.unit||''),price:+l.price||0}})}}
+function chunks(a,n){var o=[];for(var i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o}
+async function syncNow(manual){
+ var c=cfg();
+ if(!c.enabled&&!manual)return;
+ if(!initFb()){setStatus('مفيش إنترنت أو مكتبة Firebase ما اتحملتش، هنحاول تاني.');return}
+ var user=auth.currentUser;
+ if(!user){setStatus('سجل دخولك بحساب المراقبة الأول.');return}
+ var s=st();if(!s){setStatus('لسه مفيش بيانات محل.');return}
+ if(syncing)return;syncing=true;setStatus('بيرفع الملخص والفواتير والمخزون...');
+ try{
+  var devRef=db.collection('shops').doc(user.uid).collection('devices').doc(deviceId());
+  var cur=(window.daftarakCurrencyName?window.daftarakCurrencyName():'جنيه');
+  await devRef.set({deviceId:deviceId(),shopName:(s.shop&&s.shop.name)||'محلي',country:(s.shop&&s.shop.country)||'EG',currency:cur,ownerEmail:user.email||'',summary:summaryOf(s),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAtMs:Date.now()},{merge:true});
+  var manifest=c.manifest||{items:[],invoices:[]};
+  var jobs=[];
+  [['items',s.items||[],itemDoc],['invoices',(s.invoices||[]).filter(function(i){return i.status!=='cancelled'}),invDoc]].forEach(function(spec){
+   var name=spec[0],rows=spec[1],fn=spec[2];
+   var ids=rows.map(function(r){return String(r.id)});
+   var removed=(manifest[name]||[]).filter(function(id){return ids.indexOf(id)<0});
+   var ops=rows.map(function(r){return{type:'set',ref:devRef.collection(name).doc(String(r.id)),data:fn(r)}})
+     .concat(removed.map(function(id){return{type:'del',ref:devRef.collection(name).doc(id)}}));
+   chunks(ops,400).forEach(function(part){jobs.push(part)});
+   manifest[name]=ids;
+  });
+  for(var j=0;j<jobs.length;j++){
+   var batch=db.batch();
+   jobs[j].forEach(function(op){if(op.type==='set')batch.set(op.ref,op.data);else batch.delete(op.ref)});
+   await batch.commit();
+  }
+  c.manifest=manifest;c.lastSync=Date.now();saveCfg(c);lastSync=Date.now();
+  setStatus('اترفع بنجاح '+new Date().toLocaleTimeString('ar-EG')+' — افتح صفحة المراقبة من موبايلك بنفس الحساب.');
+ }catch(e){setStatus('الرفع ما كملش: '+(e&&e.message?e.message:e)+' — اتأكد من الإنترنت وقواعد الأمان.')}
+ syncing=false;renderPanel();
+}
+function setStatus(t){var el=document.getElementById('mon-status');if(el)el.textContent=t;var c=cfg();c.status=t;saveCfg(c)}
+function authErr(e){
+ var m={ 'auth/invalid-email':'الإيميل مش مظبوط.','auth/user-not-found':'الحساب ده مش موجود، اعمل حساب جديد.','auth/wrong-password':'كلمة المرور غلط.','auth/invalid-credential':'الإيميل أو كلمة المرور غلط.','auth/email-already-in-use':'الحساب موجود، سجل دخول بدل إنشاء حساب.','auth/weak-password':'كلمة المرور قصيرة، خليها 6 على الأقل.','auth/network-request-failed':'مفيش إنترنت دلوقتي.'};
+ return m[e&&e.code]||('حصلت مشكلة: '+(e&&e.message?e.message:e));
+}
+function renderPanel(){
+ var box=document.getElementById('mon-body');if(!box)return;
+ var c=cfg(),user=auth&&auth.currentUser;
+ if(!user){
+  box.innerHTML='<p class="muted small">اعمل حساب مراقبة بإيميلك وكلمة مرور، أو سجل دخول لو عندك حساب. نفس الحساب هو اللي هتفتح بيه صفحة المراقبة من الموبايل، ومحدش غيرك يقدر يشوف محلك.</p>'
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">'
+  +'<label style="font-weight:800">الإيميل<input id="mon-email" type="email" value="'+(c.email||'')+'" placeholder="name@mail.com" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1.5px solid var(--line);border-radius:10px"></label>'
+  +'<label style="font-weight:800">كلمة المرور<input id="mon-pass" type="password" placeholder="6 على الأقل" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1.5px solid var(--line);border-radius:10px"></label></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn primary" id="mon-login">تسجيل دخول</button><button type="button" class="btn" id="mon-signup">إنشاء حساب جديد</button></div>'
+  +'<p id="mon-status" style="font-weight:800;margin:10px 0">'+(c.status||'')+'</p>';
+  document.getElementById('mon-login').onclick=function(){doAuth(false)};
+  document.getElementById('mon-signup').onclick=function(){doAuth(true)};
+  return;
+ }
+ box.innerHTML='<p style="margin:0 0 8px">مسجل دخول: <b>'+user.email+'</b> — رقم جهاز المحل: <b>'+deviceId()+'</b></p>'
+ +'<label style="display:inline-flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="mon-enabled" '+(c.enabled?'checked':'')+'> ارفع تلقائيًا كل 5 دقايق لما البيانات تتغير</label>'
+ +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn primary" id="mon-sync">ارفع دلوقتي</button><button type="button" class="btn" id="mon-logout">تسجيل خروج</button></div>'
+ +'<p id="mon-status" style="font-weight:800;margin:10px 0">'+(c.status||'')+'</p>'
+ +'<p class="muted small">اللي بيترفع: ملخص اليوم والخزنة والديون والنواقص + الفواتير + المخزون بأسماء الأصناف وأرقامها وباركودها وكمياتها وأسعارها، عشان تعرف وانت برا الصنف موجود ولا ناقص وبكام.</p>';
+ document.getElementById('mon-enabled').onchange=function(){var cc=cfg();cc.enabled=this.checked;saveCfg(cc);if(this.checked)syncNow(true)};
+ document.getElementById('mon-sync').onclick=function(){syncNow(true)};
+ document.getElementById('mon-logout').onclick=function(){auth.signOut().then(renderPanel)};
+}
+async function doAuth(signup){
+ if(!initFb()){setStatus('مفيش إنترنت أو مكتبة Firebase ما اتحملتش.');return}
+ var email=document.getElementById('mon-email').value.trim(),pass=document.getElementById('mon-pass').value;
+ if(!email||!pass){setStatus('اكتب الإيميل وكلمة المرور.');return}
+ setStatus('لحظة...');
+ try{
+  if(signup)await auth.createUserWithEmailAndPassword(email,pass);
+  else await auth.signInWithEmailAndPassword(email,pass);
+  var c=cfg();c.email=email;c.enabled=true;saveCfg(c);
+  renderPanel();syncNow(true);
+ }catch(e){setStatus(authErr(e))}
+}
+function panel(){
+ var view=document.getElementById('view-settings');if(!view||document.getElementById('mon-panel'))return;
+ var div=document.createElement('div');div.id='mon-panel';div.className='panel owner-only-panel';
+ div.innerHTML='<h3>📱 مراقبة المحل من الموبايل</h3><div id="mon-body"></div>';
+ view.appendChild(div);
+ if(initFb())auth.onAuthStateChanged(function(){renderPanel();if(cfg().enabled)syncNow(false)});
+ else renderPanel();
+}
+function autoTick(){
+ var c=cfg();if(!c.enabled||!auth||!auth.currentUser)return;
+ var raw=localStorage.getItem('daftarak-state-v1')||'';
+ var h=raw.length+':'+(raw.slice(0,64))+(raw.slice(-64));
+ if(h!==lastHash&&Date.now()-lastSync>=5*60*1000){lastHash=h;syncNow(false)}
+}
+function init(){panel();setInterval(autoTick,60000)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.__daftarakMonitor={summaryOf:summaryOf,itemDoc:itemDoc,invDoc:invDoc,syncNow:syncNow};
+})();
+</script>
+
 </body>
 </html>
