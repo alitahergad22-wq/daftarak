@@ -190,6 +190,28 @@
   /* desktop only */
   body{min-width:1100px}
   main{max-width:1600px}
+  /* مجال الملحمة: أحمر في أبيض، خط واضح وكبير */
+  body.trade-butcher{--bg:#fdf3f3;--panel:#ffffff;--panel2:#fdecec;--ink:#2b1212;--muted:#7a4a4a;--line:#f0c9c9;--accent:#b91c1c;--accent-soft:#b91c1c1f;--sidebar:#8f1616;--sidebar-ink:#ffe9e9;font-size:17.5px}
+  body.trade-butcher .btn.primary{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  body.trade-butcher .nav-btn.on{background:#fff;color:#8f1616}
+  body.trade-butcher .nav-group{color:#ffc9c9}
+  body.trade-butcher .brand .shop-name{color:#ffd9d9}
+  body.trade-butcher .side-foot{color:#f3b8b8}
+  body.trade-butcher .v2-card{background:linear-gradient(135deg,#b91c1c,#dc2626);color:#fff}
+  body.trade-butcher .v2-card.amber{background:linear-gradient(135deg,#ffffff,#ffe4e4);color:#8f1616}
+  body.trade-butcher table.v2 th{background:#b91c1c}
+  body.trade-butcher .v2-bar{background:#b91c1c}
+  body.trade-butcher #v2-calc-btn{background:#b91c1c;color:#fff}
+  body.trade-butcher .steps li::before{background:#b91c1c}
+  .pay-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .pay-toggle .btn{min-height:60px;font-size:1.1rem;font-weight:900;line-height:1.35}
+  .pay-toggle .btn small{font-weight:700;font-size:.85rem;opacity:.85}
+  table.stmt{width:100%;border-collapse:collapse;background:var(--panel);font-size:1rem}
+  table.stmt th,table.stmt td{border:1px solid var(--line);padding:9px 8px;text-align:center;white-space:nowrap}
+  table.stmt th{background:var(--accent);color:#fff}
+  table.stmt td.r,table.stmt th.r{text-align:right;white-space:normal}
+  table.stmt tr:nth-child(even) td{background:var(--panel2)}
+  table.stmt tr.tot td{font-weight:900;background:var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -217,6 +239,7 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 12h17M12 3.5v17"/></symbol>
   <symbol id="i-paint" viewBox="0 0 24 24"><rect x="3" y="3.5" width="13" height="6" rx="1"/><path d="M16 6.5h3.5V12H11v3"/><rect x="9" y="15" width="4" height="6.5" rx="1"/></symbol>
   <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10"/><path d="M3 6.5 4.6 3h14.8L21 6.5c0 1.9-1.5 3.2-3.3 3.2-1.4 0-2.6-.8-3.2-2-.6 1.2-1.8 2-3.2 2C9.9 9.7 8.7 8.9 8.1 7.7c-.6 1.2-1.8 2-3.2 2C3.1 9.7 3 8.2 3 6.5z"/><path d="M9.5 20v-5.5h5V20"/></symbol>
+  <symbol id="i-meat" viewBox="0 0 24 24"><path d="M15.5 3.5a5 5 0 0 1 5 5c0 3.9-4.7 7.6-8.6 8.9l-1.7 1.7a2.4 2.4 0 1 1-3.4-3.4l1.7-1.7C9.8 10.2 13.5 5.5 15.5 3.5z"/><circle cx="15.8" cy="8.2" r="1.6"/></symbol>
   <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M6 3.5h12.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17"/><path d="M3.5 7H6M3.5 12H6M3.5 17H6"/><path d="M10 8.5h6M10 12.5h6"/></symbol>
   <symbol id="daftarak-logo" viewBox="0 0 100 100"><rect x="1.5" y="1.5" width="97" height="97" rx="23" fill="#e79a1e"/><path d="M25 79.5 V25.5 C25 22.5 27 21 31 20.4 C54 17.4 77.5 24.5 81 44.5 C83.6 59.5 79 76.5 65.5 80.3 C52 84 37 82 25 79.5 Z" fill="none" stroke="#00694a" stroke-width="6.6" stroke-linejoin="round"/><g fill="none" stroke="#00694a" stroke-width="2.1"><circle cx="22.6" cy="32" r="3.4"/><circle cx="22.6" cy="42.5" r="3.4"/><circle cx="22.6" cy="53" r="3.4"/><circle cx="22.6" cy="63.5" r="3.4"/><circle cx="22.6" cy="74" r="3.4"/></g><path d="M44 32.5 C56 34.5 66 41.5 66 51 V61 H37 V54 H59 V51 C59 45.5 53 41 43 39.5 Z" fill="#00694a"/><path d="M58.5 70.5 L66 77.5 L79.5 61.5" fill="none" stroke="#00a651" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5h.01M18 14.5h.01"/></symbol>
@@ -308,7 +331,7 @@
 
     <!-- dashboard -->
     <section class="view on" id="view-dashboard">
-      <div class="stats" id="dash-stats"></div>
+      <div class="stats" id="dash-stats" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"></div>
       <div class="panel">
         <h3>شغل سريع</h3>
         <div class="quick">
@@ -388,9 +411,9 @@
             <label class="f" for="cart-paid" id="cart-paid-label">العميل دفع كام؟ (جنيه)</label>
             <input type="number" id="cart-paid" min="0" step="any" placeholder="0">
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <button class="chip" data-action="pay-full">دفع الكل كاش</button>
-            <button class="chip" data-action="pay-none">آجل كله</button>
+          <div class="pay-toggle">
+            <button class="btn good" data-action="pay-full"><span>بيع كاش<br><small>دفع الكل دلوقتي ويدخل الخزنة</small></span></button>
+            <button class="btn primary" data-action="pay-none"><span>بيع آجل<br><small>على حساب العميل ويتخصم من رصيده</small></span></button>
           </div>
           <div id="cart-summary"></div>
           <button class="btn primary big" style="width:100%;margin-top:14px" data-action="save-invoice">
@@ -460,7 +483,7 @@
         <button class="chip" data-action="period" data-period="month">الشهر ده</button>
         <button class="chip" data-action="period" data-period="all">كل الوقت</button>
       </div>
-      <div class="stats" id="report-stats"></div>
+      <div class="stats" id="report-stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
       <div class="cols">
         <div class="panel"><h3>أكتر أصناف بتتباع</h3><div id="report-top"></div></div>
         <div class="panel"><h3>أصناف قربت تخلص</h3><div id="report-low"></div></div>
@@ -544,7 +567,7 @@
 <datalist id="units-list">
   <option value="قطعة"></option><option value="علبة"></option><option value="لفة"></option>
   <option value="متر"></option><option value="كيلو"></option><option value="كرتونة"></option>
-  <option value="طقم"></option><option value="جوز"></option><option value="شيكارة"></option>
+  <option value="طقم"></option><option value="رأس"></option><option value="جوز"></option><option value="شيكارة"></option>
 </datalist>
 
 <script id="app-script">
@@ -616,6 +639,18 @@ var TRADES = {
       ["رولة دهان 9 بوصة","فرش ورولات","قطعة",55,80,65,15],
       ["فرشاة دهان 3 بوصة","فرش ورولات","قطعة",40,60,80,20],
       ["تنر — لتر","مخففات ولوازم","قطعة",65,90,0,12]
+    ]},
+  butcher:{name:"ملحمة",desc:"لحوم بالكيلو والرأس",icon:"i-meat",color:"#b91c1c",
+    cats:["لحوم بالكيلو","ذبائح بالرأس","مفروم وكبدة","دواجن ومجمدات","لوازم ملحمة"],
+    items:[
+      ["لحم حاشي","لحوم بالكيلو","كيلو",38,45,80,10],
+      ["لحم غنم","لحوم بالكيلو","كيلو",55,65,60,10],
+      ["لحم بقري","لحوم بالكيلو","كيلو",35,45,50,10],
+      ["لحم غنم — رأس","ذبائح بالرأس","رأس",1400,1625,4,1],
+      ["لحم مفروم","مفروم وكبدة","كيلو",32,40,25,5],
+      ["كبدة غنم","مفروم وكبدة","كيلو",30,38,15,3],
+      ["دجاج مبرد","دواجن ومجمدات","كيلو",14,18,40,10],
+      ["أكياس تغليف لحم","لوازم ملحمة","علبة",20,30,10,2]
     ]},
   general:{name:"محل عام",desc:"أي نشاط تجاري",icon:"i-store",color:"#15803d",
     cats:["عام","أصناف أساسية","لوازم"],
@@ -862,9 +897,11 @@ function toast(msg){
 
 /* ================= theme / setup / nav ================= */
 function applyTheme(){
-  var t=TRADES[state?state.shop.trade:setupTrade]||TRADES.general;
+  var key=state?state.shop.trade:setupTrade;
+  var t=TRADES[key]||TRADES.general;
   document.documentElement.style.setProperty("--accent",t.color);
   document.documentElement.style.setProperty("--accent-soft",t.color+"1f");
+  if(document.body)document.body.classList.toggle("trade-butcher",key==="butcher");
 }
 function renderTradeGrid(){
   $("trade-grid").innerHTML=Object.keys(TRADES).map(function(k){
@@ -913,9 +950,13 @@ function lowListHTML(limit){
 function renderDashboard(){
   var today=validInvoices().filter(function(i){return isToday(i.date)});
   var sales=r2(today.reduce(function(s,i){return s+i.total},0));
+  var cashToday=r2(today.reduce(function(s,i){return s+i.paid},0));
+  var creditToday=r2(today.reduce(function(s,i){return s+i.remaining},0));
   var profit=r2(today.reduce(function(s,i){return s+i.total-(i.taxAmount||0)-i.cost},0));
   $("dash-stats").innerHTML=
-    statCard("i-receipt","مبيعات النهارده",money(sales),today.length+" فاتورة")
+    statCard("i-receipt","مبيعات النهارده",money(sales),today.length+" فاتورة — كاش "+money(cashToday)+" — آجل "+money(creditToday))
+    +statCard("i-cash","بيع كاش النهارده",money(cashToday),"دخل الخزنة")
+    +statCard("i-notebook","بيع آجل النهارده",money(creditToday),"على حساب العملاء")
     +statCard("i-wallet","اللي في الخزنة",money(cashBalance()))
     +statCard("i-users","آجل عند العملاء",money(receivables()),state.customers.length+" عميل")
     +statCard("i-chart","ربح النهارده التقريبي",money(profit),"بعد تكلفة البضاعة والخصم");
@@ -1103,6 +1144,7 @@ function renderItems(){
       +'<span class="badge '+(i.qty<=0?"low":(i.qty<=i.min?"":"ok"))+'">'+(i.qty<=0?"خلص":("الكمية: "+fmt(i.qty)+" "+esc(i.unit)))+'</span>'
       +'<div class="small muted"><span class="item-buy">شراء '+money(i.buy)+' — </span><span class="item-sell">بيع '+money(i.sell)+'</span>'+(i.buy>0?'<span class="item-margin"> — مكسب '+margin+'%</span>':'')+'</div></div>'
       +'<div class="row-actions">'
+      +'<button class="btn small primary" data-action="price-item" data-id="'+i.id+'">سعر اليوم</button>'
       +'<button class="btn small" data-action="purchase-item" data-id="'+i.id+'">شراء كمية</button>'
       +'<button class="btn small" data-action="edit-item" data-id="'+i.id+'"><svg class="ic"><use href="#i-edit"/></svg> تعديل</button>'
       +'<button class="btn small" data-action="delete-item" data-id="'+i.id+'" style="color:var(--bad)"><svg class="ic"><use href="#i-trash"/></svg> حذف</button>'
@@ -1132,6 +1174,8 @@ function renderCustomers(){
       +'<div class="row-actions">'
       +(intl?'<a class="btn small wa" href="https://wa.me/'+intl+'" target="_blank" rel="noopener"><svg class="ic"><use href="#i-chat"/></svg> واتساب</a>':"")
       +'<button class="btn small good" data-action="pay-customer" data-id="'+c.id+'">استلام دفعة / قسط</button>'
+      +'<button class="btn small primary" data-action="transfer-customer" data-id="'+c.id+'">تحويلة واردة</button>'
+      +'<button class="btn small" data-action="statement-customer" data-id="'+c.id+'">كشف الشهر A4</button>'
       +'<button class="btn small" data-action="history-customer" data-id="'+c.id+'">كشف حساب</button>'
       +'<button class="btn small" data-action="edit-customer" data-id="'+c.id+'">تعديل</button>'
       +'<button class="btn small" data-action="delete-customer" data-id="'+c.id+'" style="color:var(--bad)">حذف</button>'
@@ -1172,6 +1216,7 @@ function cashCategory(t){
 function cashCategoryLabel(cat){
   return {"owner-deposit":"إيداع صاحب محل / رأس مال","owner-withdrawal":"مسحوبات صاحب محل",
     "expense":"مصروفات المحل","customer-payout":"فلوس طالعة لعميل","other-in":"فلوس داخلة أخرى","opening":"رصيد أول المدة",
+    "customer-transfer":"تحويلات عملاء آجل","collection":"تحصيل آجل من عميل",
     "operational":"مبيعات وتحصيل ودفعات"}[cat]||cat;
 }
 function cashSum(cat,onlyToday){
@@ -1222,11 +1267,13 @@ function renderReports(){
   var sales=r2(invs.reduce(function(s,i){return s+i.total},0));
   var profit=r2(invs.reduce(function(s,i){return s+i.total-(i.taxAmount||0)-i.cost},0));
   var collected=r2(invs.reduce(function(s,i){return s+i.paid},0));
+  var creditSales=r2(invs.reduce(function(s,i){return s+i.remaining},0));
   var stockValue=r2(state.items.reduce(function(s,i){return s+i.qty*i.buy},0));
   $("report-stats").innerHTML=
     statCard("i-receipt","المبيعات",money(sales),invs.length+" فاتورة")
     +statCard("i-chart","الربح التقريبي",money(profit))
-    +statCard("i-cash","اللي اتقبض من الفواتير",money(collected))
+    +statCard("i-cash","بيع كاش (اللي اتقبض)",money(collected),"دخل الخزنة")
+    +statCard("i-notebook","بيع آجل",money(creditSales),"على حساب العملاء")
     +statCard("i-box","قيمة المخزون بسعر الشراء",money(stockValue));
   var agg={};
   invs.forEach(function(inv){inv.lines.forEach(function(l){
@@ -1451,6 +1498,209 @@ function openHistory(kind,id){
     }).join(""):'<p class="muted">لسه مفيش حركة على الحساب ده.</p>')
     +'<div class="modal-actions no-print"><button class="btn" data-action="close-modal">إغلاق</button></div>',true);
 }
+
+/* ---- حساب عميل آجل: تحويلات واردة وسحب شهري وكشف A4 (مجال الملحمة) ---- */
+var MONTH_NAMES=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function monthKey(iso){var d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function monthLabel(ym){var a=ym.split("-");return MONTH_NAMES[(+a[1])-1]+" "+a[0]}
+function dateDMY(iso){var d=new Date(iso);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function weekdayName(iso){return new Date(iso).toLocaleDateString("ar-EG-u-nu-latn",{weekday:"long"})}
+/* رصيد العميل عندنا: موجب = له فلوس عندنا (حوّل وسحب أقل)، سالب = عليه لنا */
+function creditText(credit){
+  if(credit>0)return "له عندنا "+money(credit);
+  if(credit<0)return "عليه لنا "+money(-credit);
+  return "حسابه خالص";
+}
+function customerStmtEvents(c){
+  var evs=[];
+  state.invoices.forEach(function(inv){
+    if(inv.customerId!==c.id||inv.status==="cancelled")return;
+    var rows=inv.lines.map(function(l){
+      var v=r2(l.qty*l.price);
+      return {date:inv.date,item:l.name,qty:l.qty,unit:l.unit||"",price:l.price,value:v,paid:0,delta:-v,note:"فاتورة "+inv.no};
+    });
+    if(inv.discount)rows.push({date:inv.date,item:"خصم — فاتورة "+inv.no,qty:"",unit:"",price:"",value:-inv.discount,paid:0,delta:inv.discount,note:""});
+    if(inv.taxAmount)rows.push({date:inv.date,item:"ضريبة القيمة المضافة — فاتورة "+inv.no,qty:"",unit:"",price:"",value:inv.taxAmount,paid:0,delta:-inv.taxAmount,note:""});
+    if(inv.paid>0)rows.push({date:inv.date,item:"مدفوع كاش وقت البيع — فاتورة "+inv.no,qty:"",unit:"",price:"",value:0,paid:inv.paid,delta:inv.paid,note:""});
+    evs.push({date:inv.date,delta:-inv.remaining,rows:rows});
+  });
+  state.ledger.forEach(function(e){
+    if(e.customerId!==c.id)return;
+    /* باقي الفاتورة وإلغاؤها محسوبين من الفاتورة نفسها، ما نحسبهمش مرتين */
+    if(/^باقي فاتورة/.test(e.label||"")||/^إلغاء فاتورة/.test(e.label||""))return;
+    var isPay=e.amount<0;
+    evs.push({date:e.date,delta:-e.amount,rows:[{date:e.date,item:e.label,qty:"",unit:"",price:"",
+      value:isPay?0:e.amount,paid:isPay?-e.amount:0,delta:-e.amount,
+      note:e.ref?("رقم التحويلة: "+e.ref):""}]});
+  });
+  evs.sort(function(a,b){return new Date(a.date)-new Date(b.date)});
+  return evs;
+}
+function customerMonthStatement(c,ym){
+  var evs=customerStmtEvents(c);
+  /* رصيد أول الشهر مرحّل: رصيد العميل الحالي ناقص كل حركات الشهر ده واللي بعده */
+  var opening=r2(-c.balance-evs.filter(function(e){return monthKey(e.date)>=ym})
+    .reduce(function(sum,e){return sum+e.delta},0));
+  var rows=[],bal=opening,totalValue=0,totalPaid=0;
+  evs.filter(function(e){return monthKey(e.date)===ym}).forEach(function(e){
+    e.rows.forEach(function(r){
+      bal=r2(bal+r.delta);totalValue=r2(totalValue+(r.value||0));totalPaid=r2(totalPaid+(r.paid||0));
+      var row={};for(var k in r)row[k]=r[k];row.balance=bal;rows.push(row);
+    });
+  });
+  return {opening:opening,rows:rows,totalValue:totalValue,totalPaid:totalPaid,closing:bal};
+}
+function stmtRowsHTML(st){
+  var html='<tr><td>—</td><td>—</td><td class="r"><strong>رصيد أول الشهر</strong></td><td></td><td></td><td></td><td></td><td></td>'
+    +'<td><strong>'+fmt(st.opening)+'</strong></td></tr>';
+  st.rows.forEach(function(r){
+    html+='<tr><td>'+dateDMY(r.date)+'</td><td>'+weekdayName(r.date)+'</td>'
+      +'<td class="r">'+esc(r.item)+(r.note?'<br><small>'+esc(r.note)+'</small>':"")+'</td>'
+      +'<td>'+(r.qty===""?"":fmt(r.qty))+'</td><td>'+esc(r.unit)+'</td>'
+      +'<td>'+(r.price===""?"":fmt(r.price))+'</td>'
+      +'<td>'+(r.value?fmt(r.value):"")+'</td><td>'+(r.paid?fmt(r.paid):"")+'</td>'
+      +'<td><strong>'+fmt(r.balance)+'</strong></td></tr>';
+  });
+  html+='<tr class="tot"><td colspan="6" class="r">إجمالي الشهر</td><td>'+fmt(st.totalValue)+'</td><td>'+fmt(st.totalPaid)+'</td>'
+    +'<td>'+fmt(st.closing)+'</td></tr>';
+  return html;
+}
+function stmtTableHTML(st){
+  return '<div style="overflow-x:auto"><table class="stmt"><thead><tr>'
+    +'<th>التاريخ</th><th>اليوم</th><th class="r">الصنف / البيان</th><th>الكمية</th><th>الوحدة</th><th>السعر</th>'
+    +'<th>قيمة المسحوب</th><th>المدفوع / التحويلات</th><th>الرصيد</th></tr></thead><tbody>'
+    +stmtRowsHTML(st)+'</tbody></table></div>'
+    +'<p class="muted small" style="margin:8px 0 0">الرصيد الموجب يعني العميل له فلوس عندنا، والسالب يعني عليه لنا. المبالغ بـ'+currencyName()+'.</p>';
+}
+function statementA4HTML(c,ym){
+  var st=customerMonthStatement(c,ym);
+  var accent=state.shop.trade==="butcher"?"#b91c1c":"#14663c";
+  var dark=state.shop.trade==="butcher"?"#7f1d1d":"#0d3b24";
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    +'<title>كشف حساب '+esc(c.name)+' — '+monthLabel(ym)+' — '+esc(state.shop.name)+'</title><style>'
+    +'@page{size:A4;margin:12mm}*{box-sizing:border-box}'
+    +'body{font-family:Tahoma,Arial,sans-serif;color:#1c1212;margin:0;background:#fff;font-size:14px;line-height:1.6}'
+    +'.sheet{width:100%;max-width:186mm;margin:0 auto}'
+    +'.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:4px solid '+accent+';padding-bottom:14px}'
+    +'.shop{display:flex;gap:14px;align-items:center}.shop h1{margin:0;font-size:28px;color:'+dark+'}'
+    +'.muted{color:#6b5555}.title{text-align:center;margin:16px 0 4px}.title h2{margin:0;font-size:25px;color:'+accent+'}'
+    +'.meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:12px 0}'
+    +'.box{border:1.5px solid '+accent+'55;border-radius:10px;padding:12px 14px;flex:1;min-width:240px;background:#fff7f7}'
+    +'table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}'
+    +'th,td{border:1px solid #e3c2c2;padding:8px 7px;text-align:center;white-space:nowrap}'
+    +'td.r,th.r{text-align:right;white-space:normal}'
+    +'thead{display:table-header-group}tr{page-break-inside:avoid}'
+    +'th{background:'+accent+';color:#fff;font-size:13px}'
+    +'tbody tr:nth-child(even) td{background:#fdf1f1}'
+    +'tr.tot td{font-weight:900;background:'+accent+'1f;font-size:15px}'
+    +'.sums{width:380px;max-width:100%;margin-inline-start:auto}'
+    +'.sum-row{display:flex;justify-content:space-between;padding:7px 2px;font-weight:700}'
+    +'.sum-row.total{font-size:19px;font-weight:900;border-top:3px solid '+accent+';margin-top:6px;padding-top:10px;color:'+dark+'}'
+    +'.sign{display:flex;justify-content:space-between;gap:40px;margin-top:44px}'
+    +'.sign div{flex:1;border-top:1.5px solid #999;padding-top:8px;text-align:center;font-weight:700}'
+    +'.foot{text-align:center;color:#6b5555;margin-top:26px;border-top:1px solid #e3c2c2;padding-top:10px}'
+    +'@media print{body{margin:0}.sheet{max-width:none}}'
+    +'</style></head><body><div class="sheet">'
+    +'<div class="head"><div class="shop">'+shopLogoHTML()+'<div><h1>'+esc(state.shop.name)+'</h1>'
+    +(state.shop.owner?'<div>صاحب المحل: '+esc(state.shop.owner)+'</div>':"")
+    +(state.shop.address?'<div class="muted">'+esc(state.shop.address)+'</div>':"")
+    +(state.shop.phone?'<div class="muted">تليفون: '+esc(state.shop.phone)+'</div>':"")
+    +(state.shop.taxNumber?'<div class="muted">الرقم الضريبي: '+esc(state.shop.taxNumber)+'</div>':"")
+    +'</div></div>'
+    +'<div style="text-align:left"><strong>شهر: '+monthLabel(ym)+'</strong>'
+    +'<div class="muted">تاريخ الإصدار: '+dateDMY(nowISO())+'</div>'
+    +'<div class="muted">العملة: '+currencyName()+'</div></div></div>'
+    +'<div class="title"><h2>كشف حساب عميل آجل</h2></div>'
+    +'<div class="meta"><div class="box"><strong>العميل:</strong> '+esc(c.name)
+    +(c.phone?'<br>تليفون: '+esc(c.phone):"")+'</div>'
+    +'<div class="box"><strong>رصيد أول الشهر:</strong> '+creditText(st.opening)
+    +'<br><strong>رصيد آخر الشهر:</strong> '+creditText(st.closing)+'</div></div>'
+    +'<table><thead><tr><th>التاريخ</th><th>اليوم</th><th class="r">الصنف / البيان</th><th>الكمية</th><th>الوحدة</th><th>السعر</th>'
+    +'<th>قيمة المسحوب</th><th>المدفوع / التحويلات</th><th>الرصيد</th></tr></thead><tbody>'
+    +stmtRowsHTML(st)+'</tbody></table>'
+    +'<p class="muted" style="margin:4px 0 0">الرصيد الموجب يعني العميل له فلوس عندنا، والسالب يعني عليه لنا.</p>'
+    +'<div class="sums">'
+    +'<div class="sum-row"><span>رصيد أول الشهر</span><span>'+money(st.opening)+'</span></div>'
+    +'<div class="sum-row"><span>إجمالي المسحوبات في الشهر</span><span>'+money(st.totalValue)+'</span></div>'
+    +'<div class="sum-row"><span>إجمالي المدفوع / التحويلات في الشهر</span><span>'+money(st.totalPaid)+'</span></div>'
+    +'<div class="sum-row total"><span>رصيد آخر الشهر</span><span>'+creditText(st.closing)+'</span></div>'
+    +'</div>'
+    +'<div class="sign"><div>توقيع المحل</div><div>توقيع العميل</div></div>'
+    +'<div class="foot">شكرًا لتعاملكم معنا — دفترك، حسابات محلك من غير دفتر</div>'
+    +'</div></body></html>';
+}
+var stmtCustomerId=null;
+function renderStatementBody(){
+  var c=customerById(stmtCustomerId);if(!c)return;
+  var ym=$("stmt-month").value||monthKey(nowISO());
+  var st=customerMonthStatement(c,ym);
+  $("stmt-body").innerHTML='<p style="margin-top:0"><strong>'+esc(c.name)+'</strong> — كشف شهر '+monthLabel(ym)
+    +'<br>رصيد أول الشهر: <strong>'+creditText(st.opening)+'</strong>'
+    +' — مسحوبات الشهر: <strong>'+money(st.totalValue)+'</strong>'
+    +' — تحويلات ومدفوع: <strong>'+money(st.totalPaid)+'</strong>'
+    +'<br>رصيد آخر الشهر: <strong>'+creditText(st.closing)+'</strong></p>'
+    +stmtTableHTML(st);
+  var intl=normalizePhone(c.phone);
+  var wa=$("stmt-wa");
+  if(wa){
+    if(intl){
+      var txt="أهلًا "+c.name+"، كشف حسابك عند "+state.shop.name+" لشهر "+monthLabel(ym)+":\n"
+        +"رصيد أول الشهر: "+creditText(st.opening)+"\n"
+        +"إجمالي المسحوبات: "+money(st.totalValue)+"\n"
+        +"إجمالي التحويلات والمدفوع: "+money(st.totalPaid)+"\n"
+        +"رصيد آخر الشهر: "+creditText(st.closing)+"\n"
+        +"الكشف الكامل بالتفاصيل أبعتهولك PDF.";
+      wa.href="https://wa.me/"+intl+"?text="+encodeURIComponent(txt);
+      wa.style.display="";
+    }else wa.style.display="none";
+  }
+}
+function openStatement(id){
+  var c=customerById(id);if(!c)return;
+  stmtCustomerId=id;
+  openModal("كشف حساب الشهر — "+c.name,
+    '<div class="field" style="max-width:260px"><label class="f" for="stmt-month">الشهر</label>'
+    +'<input type="month" id="stmt-month" value="'+monthKey(nowISO())+'"></div>'
+    +'<div id="stmt-body"></div>'
+    +'<div class="modal-actions no-print">'
+    +'<button class="btn primary" data-action="stmt-print">معاينة وطباعة A4 / PDF</button>'
+    +'<a class="btn wa" id="stmt-wa" href="#" target="_blank" rel="noopener"><svg class="ic"><use href="#i-chat"/></svg> إرسال ملخص واتساب</a>'
+    +'<button class="btn" data-action="close-modal">إغلاق</button></div>',true);
+  renderStatementBody();
+}
+var transferCustomerId=null;
+function openTransferForm(id){
+  var c=customerById(id);if(!c)return;
+  transferCustomerId=id;
+  var today=new Date();
+  var todayStr=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+  openModal("تحويلة واردة — "+c.name,
+    '<form id="transfer-form"><p style="margin-top:0">رصيد العميل دلوقتي: <strong>'+creditText(-c.balance)+'</strong>'
+    +'<br><span class="muted small">التحويلة هتزود رصيد العميل عندنا، وكل سحبة بعد كده هتنقص منه. وفلوسها هتدخل الخزنة.</span></p>'
+    +'<div class="grid2">'
+    +'<div class="field"><label class="f" for="f-tdate">تاريخ التحويلة</label><input type="date" id="f-tdate" value="'+todayStr+'" required></div>'
+    +field("مبلغ التحويلة ("+currencyName()+")","f-tamount","","number",'min="0" step="any" required placeholder="0"')+'</div>'
+    +'<div class="grid2">'
+    +field("رقم التحويلة","f-tref","","text",'placeholder="رقم العملية في البنك"')
+    +field("اسم المحوِّل","f-tsender","","text",'placeholder="الاسم اللي حوّل"')+'</div>'
+    +'<div class="field"><label class="f" for="f-tmethod">طريقة الاستلام</label><select id="f-tmethod">'
+    +'<option value="تحويل بنكي">تحويل بنكي</option><option value="نقدي">نقدي</option><option value="شبكة">شبكة / مدى</option></select></div>'
+    +field("ملحوظة (اختياري)","f-tnote","","text",'placeholder="أي كلام زيادة"')
+    +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
+    +'<button type="submit" class="btn primary">تسجيل التحويلة</button></div></form>');
+}
+var priceItemId=null;
+function openPriceForm(id){
+  var it=itemById(id);if(!it)return;
+  priceItemId=id;
+  openModal("سعر اليوم — "+it.name,
+    '<form id="price-form"><p style="margin-top:0" class="muted">غيّر سعر البيع هنا وهيتحدث في فاتورة البيع على طول. السعر الحالي: <strong>'+money(it.sell)+' / '+esc(it.unit)+'</strong></p>'
+    +field("سعر بيع اليوم ("+currencyName()+" / "+esc(it.unit)+")","f-pricesell",it.sell,"number",'min="0" step="any" required')
+    +field("سعر الشراء ("+currencyName()+" / "+esc(it.unit)+") — اختياري","f-pricebuy",it.buy,"number",'min="0" step="any"')
+    +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
+    +'<button type="submit" class="btn primary">حفظ سعر اليوم</button></div></form>');
+}
+
 /* ---- receipt ---- */
 function receiptHTML(inv){
   var lines=inv.lines.map(function(l){
@@ -1640,6 +1890,8 @@ function shopLogoHTML(){
 }
 function invoiceA4HTML(inv){
   var isTax=inv.invoiceType==="tax";
+  var accent=state.shop.trade==="butcher"?"#b91c1c":"#14663c";
+  var dark=state.shop.trade==="butcher"?"#7f1d1d":"#0d3b24";
   var country=countryInfo(inv.country||state.shop.country);
   var rows=inv.lines.map(function(l,idx){
     return '<tr><td>'+(idx+1)+'</td><td style="text-align:right">'+esc(l.name)+'</td>'
@@ -1652,15 +1904,15 @@ function invoiceA4HTML(inv){
     +'@page{size:A4;margin:14mm}*{box-sizing:border-box}'
     +'body{font-family:Tahoma,Arial,sans-serif;color:#14181d;margin:0;background:#fff;font-size:14px;line-height:1.6}'
     +'.sheet{width:100%;max-width:182mm;margin:0 auto}'
-    +'.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:3px solid #14663c;padding-bottom:14px}'
-    +'.shop{display:flex;gap:14px;align-items:center}.shop h1{margin:0;font-size:26px;color:#0d3b24}'
+    +'.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:3px solid '+accent+';padding-bottom:14px}'
+    +'.shop{display:flex;gap:14px;align-items:center}.shop h1{margin:0;font-size:26px;color:'+dark+'}'
     +'.muted{color:#5b6b7a}.title{text-align:center;margin:18px 0 6px}.title h2{margin:0;font-size:24px}'
     +'.meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:12px 0}'
     +'.box{border:1px solid #d8dee6;border-radius:10px;padding:12px 14px;flex:1;min-width:240px}'
     +'table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #d8dee6;padding:9px 8px;text-align:center}'
-    +'th{background:#14663c;color:#fff}.sums{width:340px;max-width:100%;margin-inline-start:auto}'
+    +'th{background:'+accent+';color:#fff}.sums{width:340px;max-width:100%;margin-inline-start:auto}'
     +'.sum-row{display:flex;justify-content:space-between;padding:7px 2px;font-weight:700}'
-    +'.sum-row.total{font-size:19px;font-weight:900;border-top:2px solid #14663c;margin-top:6px;padding-top:10px}'
+    +'.sum-row.total{font-size:19px;font-weight:900;border-top:2px solid '+accent+';margin-top:6px;padding-top:10px}'
     +'.codes{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:24px;flex-wrap:wrap}'
     +'.code{text-align:center}.foot{text-align:center;color:#5b6b7a;margin-top:22px;border-top:1px solid #d8dee6;padding-top:10px}'
     +'@media print{body{margin:0}.sheet{max-width:none}}'
@@ -1999,6 +2251,35 @@ function handleSubmit(id){
       :cashKind==="in"?"دخل الخزنة "+money(camount)
       :"اتسجل مصروف محل ("+expenseType+") "+money(camount));
   }
+  else if(id==="transfer-form"){
+    var tc=customerById(transferCustomerId);
+    var tamount=r2(num($("f-tamount").value));
+    var tdateStr=$("f-tdate").value;
+    if(!tc||tamount<=0){toast("اكتب مبلغ التحويلة أكبر من صفر");return}
+    if(!tdateStr){toast("اختار تاريخ التحويلة");return}
+    var dp=tdateStr.split("-");
+    var tdate=new Date(+dp[0],(+dp[1])-1,+dp[2],12,0,0).toISOString();
+    var tref=$("f-tref").value.trim(),tsender=$("f-tsender").value.trim();
+    var tmethod=$("f-tmethod").value,tnote=$("f-tnote").value.trim();
+    tc.balance=r2(tc.balance-tamount);
+    state.ledger.push({id:uid(),date:tdate,customerId:tc.id,amount:-tamount,type:"transfer",
+      ref:tref,sender:tsender,method:tmethod,createdBy:currentActorName(),
+      label:"تحويلة واردة"+(tsender?" من "+tsender:"")+" ("+tmethod+")"+(tnote?" — "+tnote:"")});
+    state.cashTx.push({id:uid(),date:tdate,type:"in",amount:tamount,category:"customer-transfer",
+      createdBy:currentActorName(),
+      label:"تحويلة واردة من عميل: "+tc.name+" ("+tmethod+")"+(tref?" — رقم "+tref:"")});
+    markDirty();closeModal();renderAll();
+    toast("اتسجلت تحويلة "+money(tamount)+" من "+tc.name+" — رصيده دلوقتي: "+creditText(-tc.balance));
+  }
+  else if(id==="price-form"){
+    var pit=itemById(priceItemId);
+    if(!pit)return;
+    var psell=r2(num($("f-pricesell").value)),pbuy=r2(num($("f-pricebuy").value));
+    if(psell<0){toast("اكتب سعر بيع صح");return}
+    pit.sell=psell;if(pbuy>0)pit.buy=pbuy;
+    markDirty();closeModal();renderAll();
+    toast("سعر اليوم لـ«"+pit.name+"» بقى "+money(pit.sell)+" / "+pit.unit);
+  }
   else if(id==="shop-form"){
     state.shop.name=$("set-shop").value.trim()||"محلي";
     state.shop.phone=$("set-phone").value.trim();
@@ -2100,6 +2381,15 @@ document.addEventListener("click",function(ev){
   else if(a==="edit-customer")openPersonForm("customer",id);
   else if(a==="delete-customer")deletePerson("customer",id);
   else if(a==="pay-customer")openPaymentForm("customer",id);
+  else if(a==="transfer-customer")openTransferForm(id);
+  else if(a==="statement-customer")openStatement(id);
+  else if(a==="price-item")openPriceForm(id);
+  else if(a==="stmt-print"){
+    var sc=customerById(stmtCustomerId);
+    if(sc){var sym=$("stmt-month").value||monthKey(nowISO());
+      printPreview("كشف حساب "+sc.name+" — "+monthLabel(sym),statementA4HTML(sc,sym),
+        "statement-"+sym+".pdf");}
+  }
   else if(a==="history-customer")openHistory("customer",id);
   else if(a==="add-supplier")openPersonForm("supplier",null);
   else if(a==="edit-supplier")openPersonForm("supplier",id);
@@ -2205,6 +2495,7 @@ document.addEventListener("change",function(ev){
     updateWaUI();
   }
   else if(t.id==="items-cat")renderItems();
+  else if(t.id==="stmt-month")renderStatementBody();
   else if(t.id==="setup-country"){applyCurrencyLabels()}
   else if(t.id==="import-file"){importBackupFile(t.files[0]);t.value=""}
   else if(t.hasAttribute&&t.hasAttribute("data-cart-qty"))renderCart();
@@ -2834,8 +3125,9 @@ function protectPermissions(){
   if(a==='goto')allowed=canView(btn.dataset.view,perms);
   else if(['save-invoice','pos-add','pos-cat','cart-inc','cart-dec','cart-del','clear-cart','pay-full','pay-none','toggle-whatsapp'].indexOf(a)>=0)allowed=perms.sales;
   else if(['view-invoice','print-invoice-a4','download-invoice','cancel-invoice'].indexOf(a)>=0)allowed=perms.sales||perms.reports;
-  else if(a==='pay-customer')allowed=perms.collect||perms.customers;
-  else if(['add-customer','edit-customer','delete-customer','history-customer'].indexOf(a)>=0)allowed=perms.customers;
+  else if(a==='pay-customer'||a==='transfer-customer')allowed=perms.collect||perms.customers;
+  else if(['add-customer','edit-customer','delete-customer','history-customer','statement-customer','stmt-print'].indexOf(a)>=0)allowed=perms.customers;
+  else if(a==='price-item')allowed=perms.inventory;
   else if(['add-item','edit-item','delete-item'].indexOf(a)>=0)allowed=perms.inventory;
   else if(['add-supplier','edit-supplier','delete-supplier','pay-supplier','history-supplier'].indexOf(a)>=0)allowed=perms.suppliers;
   else if(a==='add-purchase'||a==='purchase-item')allowed=perms.suppliers||perms.purchaseOrders;
@@ -2979,7 +3271,7 @@ function debts(s){return (s.customers||[]).filter(function(c){return c.balance>0
 function dayReport(s){var t=today();var invs=(s.invoices||[]).filter(function(i){return i.status!=='cancelled'&&(i.date||'').slice(0,10)===t;});
  var sales=invs.reduce(function(a,i){return a+(i.total||0)},0),profit=invs.reduce(function(a,i){return a+((i.total||0)-(i.taxAmount||0)-(i.cost||0))},0);
  var cash=(s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?x.amount:-x.amount)},0);
- return{sales:sales,profit:profit,cash:cash,count:invs.length};}
+ var cashSales=invs.reduce(function(a,i){return a+(i.paid||0)},0),creditSales=invs.reduce(function(a,i){return a+(i.remaining||0)},0);return{sales:sales,profit:profit,cash:cash,count:invs.length,cashSales:cashSales,creditSales:creditSales};}
 function loyaltyPoints(s,c){var earned=(s.invoices||[]).filter(function(i){return i.customerId===c.id&&i.status!=='cancelled'}).reduce(function(a,i){return a+Math.floor((i.total||0)/10)},0);
  var used=(load().loyaltyUsed||{})[c.id]||0;return Math.max(0,earned-used);}
 
@@ -3018,6 +3310,8 @@ function renderDaily(){
  var max=Math.max.apply(null,days.map(function(x){return x.v}).concat([1]));
  el.innerHTML='<h3>تقرير اليوم</h3><div class="v2-grid">'
  +'<div class="v2-card">مبيعات النهارده<div class="v2-big">'+money(r.sales)+'</div>'+r.count+' فاتورة</div>'
+ +'<div class="v2-card">بيع كاش النهارده<div class="v2-big">'+money(r.cashSales||0)+'</div>دخل الخزنة</div>'
+ +'<div class="v2-card red">بيع آجل النهارده<div class="v2-big">'+money(r.creditSales||0)+'</div>على حساب العملاء</div>'
  +'<div class="v2-card amber">ربح النهارده<div class="v2-big">'+money(r.profit)+'</div></div>'
  +'<div class="v2-card">الخزنة<div class="v2-big">'+money(r.cash)+'</div></div>'
  +'<div class="v2-card red">نواقص<div class="v2-big">'+shortages(s).length+' صنف</div></div></div>'
@@ -3793,15 +4087,24 @@ function settingsExtras(){
   var a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(snap);
   a.download='دفترك-نسخة-تلقائية-'+today()+'.json';a.click();};
 }
-/* حماية صاحب المحل: مسح البيانات والاستيراد والنسخ الاحتياطي */
+/* حماية صاحب المحل: مسح البيانات والاستيراد والنسخ الاحتياطي.
+   كلمة المرور بتتطلب دايمًا قبل أي عملية حساسة، حتى لو صاحب المحل
+   هو اللي فاتح وداخل جلسته — مفيش تجاوز لجلسة صاحب المحل. */
 function protectReset(){
  var labels={'reset-all':'مسح كل البيانات','import-backup':'استيراد نسخة احتياطية','export-backup':'تنزيل نسخة احتياطية','download-program-data':'تنزيل البرنامج ببياناتك'};
  document.addEventListener('click',async function(ev){
   var t=ev.target.closest('[data-action="reset-all"],[data-action="import-backup"],[data-action="export-backup"],[data-action="download-program-data"],#v2-auto-dl');
   if(!t)return;
-  var d=load();if(!d.ownerPass)return;
-  if(sessionStorage.getItem('daftarak_role')==='owner')return;
   if(t.dataset.v2unlocked==='1'){t.dataset.v2unlocked='';return;}
+  var d=load();
+  if(!d.ownerPass){
+   /* مفيش كلمة مرور متعينة: المسح بالذات ما يعديش من غير حماية.
+      نطلب تعيينها الأول من الإعدادات، والبيانات ما بتتقفلش على صاحبها. */
+   if(t.dataset.action!=='reset-all')return;
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   alert('لسه ما عيّنتش كلمة مرور لصاحب المحل. عيّنها الأول من الإعدادات (الأمان والتخصيص ← تعيين كلمة مرور صاحب المحل)، وبعدين ارجع امسح البيانات. كده المسح يبقى محمي بكلمة السر حتى لو صاحب المحل هو اللي فاتح.');
+   return;
+  }
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   var label=t.id==='v2-auto-dl'?'تنزيل النسخة التلقائية':(labels[t.dataset.action]||'العملية دي');
   var ok=await passModal(label+' — كلمة مرور صاحب المحل',
@@ -3811,7 +4114,7 @@ function protectReset(){
      if(!v.current||await hash(v.current)!==fresh.ownerPass)return 'كلمة المرور غلط، العملية ما اتنفذتش.';
      return null;
    });
-  if(ok){sessionStorage.setItem('daftarak_role','owner');t.dataset.v2unlocked='1';t.click();}
+  if(ok){t.dataset.v2unlocked='1';t.click();}
  },true);
 }
 /* 3: اقتراح سعر البيع في نموذج الصنف */
