@@ -218,6 +218,16 @@
   body.trade-pharmacy .nav-btn[data-ph]{display:flex}
   body.trade-pharmacy .nav-btn:not([data-ph]):not([data-view="dashboard"]):not([data-view="settings"]):not([data-view="permissions"]){display:none!important}
   body.trade-pharmacy #view-dashboard .quick{display:none}
+  .ph-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fff;margin-inline-end:6px;vertical-align:middle}
+  .ph-form-tablet{background:#2563eb}.ph-form-capsule{background:#7c3aed}.ph-form-syrup{background:#db2777}
+  .ph-form-injection{background:#dc2626}.ph-form-ointment{background:#b45309}.ph-form-cream{background:#ea580c}
+  .ph-form-nasal_drops{background:#0891b2}.ph-form-oral_drops{background:#059669}.ph-form-ear_drops{background:#0d9488}
+  .ph-form-feminine_wash_liquid{background:#c026d3}.ph-form-feminine_wash_powder{background:#9333ea}
+  .ph-form-gel{background:#65a30d}.ph-form-spray{background:#0284c7}.ph-form-suppository{background:#92400e}
+  .ph-form-sachet{background:#ca8a04}.ph-form-inhaler{background:#475569}.ph-form-eye_drops{background:#0ea5e9}
+  .ph-form-other{background:#6b7280}
+  .ph-aud-women{background:#ec4899}.ph-aud-children{background:#f59e0b;color:#451a03}.ph-aud-adults{background:#0f766e}
+  .ph-sec-sexual{background:#be123c}.ph-sec-general{background:#64748b}
   .pay-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
   .pay-toggle .btn{min-height:60px;font-size:1.1rem;font-weight:900;line-height:1.35}
   .pay-toggle .btn small{font-weight:700;font-size:.85rem;opacity:.85}
@@ -4210,19 +4220,71 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script src="pharmacy-data.js"></script>
 <script>
 /* ===== دفترك: مجال الصيدلية (مصر) ===== */
 (function(){
 'use strict';
 var ACTIVES_DEFAULT=["باراسيتامول","إيبوبروفين","ديكلوفيناك","كيتوبروفين","نابروكسين","أسبرين","كافيين","أموكسيسيلين","حمض الكلافولانيك","أزيثروميسين","سيبروفلوكساسين","ليفوفلوكساسين","ميترونيدازول","سيفيكسيم","سيفترياكسون","دوكسيسيكلين","كلاريثروميسين","أوميبرازول","بانتوبرازول","إيزوميبرازول","فاموتيدين","دومبيريدون","ميتوكلوبراميد","أوندانسيترون","سيميثيكون","ميبيفيرين","هيوسين","دروتافيرين","لاكتولوز","بيساكوديل","لوراتادين","سيتريزين","فيكسوفينادين","كلورفينيرامين","ديكساميثازون","بريدنيزولون","سالبوتامول","أمبروكسول","برومهيكسين","جوايفينيسين","كلوبيدوجريل","أتورفاستاتين","روزوفاستاتين","أملوديبين","لوسارتان","فالسارتان","بيسوبرولول","أتينولول","فوروسيميد","هيدروكلوروثيازيد","ميتفورمين","جليميبرايد","إنسولين","ليفوثيروكسين","فيتامين د3","فيتامين ب12","حمض الفوليك","فيروس سلفات (حديد)","كالسيوم","مغنيسيوم","زنك","أوميجا 3","كلوتريمازول","ميكونازول","فلوكونازول","أسيكلوفير","هيدروكورتيزون","بيتاميثازون","نيومايسين","جنتاميسين","توبراميسين","ليدوكايين","منثول","يوريا","بانثينول","ديوسمين","هيسبيريدين","ألفا كيموتربسين"];
 var phCart=[], phOrderMode='supplier', phReportMode='daily', phAltQuery='', phStockQuery='', phPosQuery='';
+var PHDB=(window.DAFTARAK_PHARMACY_DATA||{actives:[],drugs:[]});
+var PH_FORMS={tablet:['Tablet','برشام / أقراص'],capsule:['Capsule','كبسول'],syrup:['Syrup','شرب / شراب'],
+ injection:['Injection','حقن'],ointment:['Ointment','مرهم'],cream:['Cream','كريم'],
+ nasal_drops:['Nasal Drops','نقط أنف'],oral_drops:['Oral Drops','نقط فم'],ear_drops:['Ear Drops','نقط أذن'],
+ feminine_wash_liquid:['Feminine Wash (Liquid)','غسول نسائي سائل'],
+ feminine_wash_powder:['Feminine Wash (Powder)','غسول نسائي بودرة'],
+ gel:['Gel','جل'],spray:['Spray','بخاخ'],suppository:['Suppository','لبوس'],sachet:['Sachet','أكياس / فوار'],
+ inhaler:['Inhaler','بخاخ استنشاق'],eye_drops:['Eye Drops','نقط عين'],other:['Other','أخرى']};
+var PH_AUDIENCES={adults:['Adults','كبار'],women:['Women','نساء'],children:['Children','أطفال']};
+var PH_SECTIONS={general:['General','عام'],sexual:['Sexual Health','منشطات جنسية']};
+var phDbQuery='', phSectionFilter='all';
+function phLang(){var p=null;try{p=phData()}catch(e){}return (p&&p.lang)||'en'}
+function phT(en,ar){return phLang()==='ar'?ar:en}
+function formLabel(f){var x=PH_FORMS[f]||PH_FORMS.other;return phLang()==='ar'?x[1]:x[0]}
+function audLabel(a){var x=PH_AUDIENCES[a]||PH_AUDIENCES.adults;return phLang()==='ar'?x[1]:x[0]}
+function secLabel(a){var x=PH_SECTIONS[a]||PH_SECTIONS.general;return phLang()==='ar'?x[1]:x[0]}
+function phBadgesHTML(p){
+ p=p||{};
+ var f=p.form||'tablet',a=p.audience||'adults',sec=p.section||'general';
+ return '<span class="ph-badge ph-form-'+f+'">'+esc(formLabel(f))+'</span>'
+  +'<span class="ph-badge ph-aud-'+a+'">'+esc(audLabel(a))+'</span>'
+  +(sec==='sexual'?'<span class="ph-badge ph-sec-sexual">'+esc(secLabel(sec))+'</span>':'');
+}
+function activeOptions(){
+ var out=[];
+ (PHDB.actives||[]).forEach(function(a){
+  (a.strengths&&a.strengths.length?a.strengths:['']).forEach(function(st){
+   out.push({value:a.en+(st?' '+st:''),label:a.en+(st?' '+st:'')+' — '+a.ar});
+  });
+ });
+ return out;
+}
+var AR_ACTIVE_TO_EN={};
+(PHDB.actives||[]).forEach(function(a){AR_ACTIVE_TO_EN[a.ar]=a.en});
+function activeBase(a){
+ var t=String(a||'').trim();
+ if(AR_ACTIVE_TO_EN[t])return AR_ACTIVE_TO_EN[t].toLowerCase();
+ var en=(PHDB.actives||[]).filter(function(x){return t.toLowerCase().indexOf(x.en.toLowerCase())===0})[0];
+ if(en)return en.en.toLowerCase();
+ return t.replace(/\s+\d.*$/,'').toLowerCase();
+}
+function catalogSearch(q){
+ q=String(q||'').trim().toLowerCase();if(!q)return[];
+ return (PHDB.drugs||[]).filter(function(dr){
+  var hay=(dr.name+' '+dr.nameAr+' '+dr.actives.map(function(x){return x[0]+' '+x[1]}).join(' ')
+   +' '+formLabel(dr.form)+' '+audLabel(dr.audience)+' '+secLabel(dr.section)).toLowerCase();
+  return q.split(/\s+/).every(function(w){return hay.indexOf(w)>=0});
+ }).slice(0,40);
+}
+
 function S(){return window.state||null}
 function isPh(){var s=S();return !!(s&&s.shop&&s.shop.trade==='pharmacy')}
 function phData(){
  var s=S();if(!s)return null;
  if(!s.pharmacy||typeof s.pharmacy!=='object')s.pharmacy={};
  var p=s.pharmacy;
- if(!Array.isArray(p.actives))p.actives=ACTIVES_DEFAULT.slice();
+ if(!p.lang)p.lang='en';
+ if(!Array.isArray(p.actives))p.actives=[];
  ACTIVES_DEFAULT.forEach(function(a){if(p.actives.indexOf(a)<0)p.actives.push(a)});
  if(!Array.isArray(p.shifts))p.shifts=[];
  if(!Array.isArray(p.shortages))p.shortages=[];
@@ -4252,6 +4314,9 @@ function ensurePh(it){
  if(!Array.isArray(p.actives))p.actives=[];
  if(!Array.isArray(p.batches))p.batches=[];
  if(p.drugBarcode==null)p.drugBarcode='';
+ if(!p.form)p.form=p.isAccessory?'other':'tablet';
+ if(!p.audience)p.audience='adults';
+ if(!p.section)p.section='general';
  if(!p.batches.length&&(it.qty||0)>0)p.batches.push({batch:'',expiry:'',strips:Math.round((it.qty||0)*p.stripsPerBox)});
  return p;
 }
@@ -4322,6 +4387,191 @@ function statCards(list){
 }
 function noPerm(){return card('الصلاحية دي مش متاحة ليك','<p class="muted">كلم صاحب الصيدلية لو محتاج الصلاحية دي.</p>')}
 
+
+/* ---------- Pharmacy language: English default, Arabic from Settings ---------- */
+var PH_I18N=[
+['الصلاحية دي مش متاحة ليك','This permission is not available to you'],
+['كلم صاحب الصيدلية لو محتاج الصلاحية دي.','Ask the pharmacy owner if you need this permission.'],
+['بيع بالباركود أو البحث','Sell by barcode or search'],
+['مرّر باركود الدواء هنا أو اكتبه ودوس Enter','Scan the drug barcode here or type it and press Enter'],
+['ابحث بالاسم أو المادة الفعالة أو الباركود','Search by name, active ingredient or barcode'],
+['ابحث بالاسم أو المادة الفعالة','Search by name or active ingredient'],
+['الموجود:','In stock:'],['أقرب صلاحية:','Nearest expiry:'],['أقرب صلاحية','Nearest expiry'],
+['صلاحية منتهية','Expired'],['العلبة','Box'],['الشريط','Strip'],['+ علبة','+ Box'],['+ شريط','+ Strip'],
+['بديل','Alternative'],['بدائل','Alternatives'],
+['مفيش صنف مطابق. ضيفه من «مخزون وصلاحيات».','No matching item. Add it from Stock & Expiry.'],
+['الفاتورة فاضية. مرّر الباركود أو دوس «+ علبة / + شريط».','Cart is empty. Scan a barcode or tap + Box / + Strip.'],
+['الفاتورة','Invoice'],['الإجمالي','Total'],['العميل (لو آجل أو روشتة)','Customer (credit / prescription)'],
+['عميل نقدي','Cash customer'],['+ عميل جديد…','+ New customer…'],['اسم العميل الجديد','New customer name'],
+['العميل دفع كام؟','How much did the customer pay?'],['فاضي = دفع كله','Empty = paid in full'],
+['ملحوظة الروشتة','Prescription note'],['مثال: دواء ضغط شهري','e.g. monthly blood-pressure medicine'],
+['حفظ البيع','Save sale'],['صنف خلص؟ سجّله في نواقص الشيفت','Item finished? Log it in shift shortages'],
+['آخر الروشتات','Recent prescriptions'],
+['لسه مفيش روشتات محفوظة. اكتب ملحوظة الروشتة واختار العميل قبل حفظ البيع.','No saved prescriptions yet. Write a note and pick the customer before saving the sale.'],
+['الباركود ده مش متسجل. ضيف الصنف من «مخزون وصلاحيات» وحط باركوده','This barcode is not registered. Add the item from Stock & Expiry with its barcode.'],
+['اتضافت علبة','Box added:'],['الفاتورة فاضية','Cart is empty'],['اكتب اسم العميل الجديد','Enter the new customer name'],
+['في باقي آجل، اختار العميل عشان يتسجل عليه','There is a credit balance; pick the customer to record it.'],
+[' — شريط',' — strip'],['كاش','Cash'],['فاتورة صيدلية رقم','Pharmacy invoice #'],
+['باقي فاتورة صيدلية رقم','Balance of pharmacy invoice #'],[' آجل',' credit'],
+['اتحفظ البيع رقم','Sale saved #'],['بإجمالي','total'],[' — باقي آجل',' — credit balance'],
+['باركود','Barcode'],['المادة الفعالة:','Active ingredient:'],['شراء العلبة','Box cost'],['بيع العلبة','Box price'],
+['شريط في العلبة','strips per box'],['الباتشات:','Batches:'],['من غير رقم','no batch no.'],
+['من غير صلاحية','no expiry'],['أصناف أدوية','Medicine items'],['قربت تنتهي (90 يوم)','Expiring soon (90 days)'],
+['منتهية الصلاحية','Expired'],['شيلها من الرف','Remove from shelf'],['خلصت من المخزون','Out of stock'],
+['تنبيه الصلاحيات','Expiry alerts'],['باتش','Batch'],['منتهية','Expired'],['تنتهي','Expires'],
+['مخزون الأدوية','Medicine stock'],['+ صنف جديد','+ New item'],['استلام كمية','Receive stock'],
+['تعديل','Edit'],['مفيش أصناف مطابقة. دوس «صنف جديد» وضيف أول دواء بباركوده ومادته الفعالة.','No matching items. Tap New item and add the first drug with its barcode and active ingredient.'],
+['المادة الفعالة (تقدر تضيف أكتر من مادة)','Active ingredient (you can add more than one)'],
+['ضيف المادة','Add ingredient'],['مادة فعالة جديدة مش في القائمة','New active ingredient not in the list'],
+['ضيفها للقائمة والصنف','Add to list and item'],['لسه ما اخترتش مادة فعالة.','No active ingredient chosen yet.'],
+['تعديل صنف','Edit item'],['صنف جديد','New item'],[' — إكسسوار',' — accessory'],['اسم الصنف','Item name'],
+['مثال: باراسيتامول 500 مجم','e.g. Panadol Extra'],
+['باركود الدواء (اكتبه أو مرّره بالقارئ)','Drug barcode (type or scan)'],
+['الباركود اللي جاي على العلبة','Barcode printed on the box'],['القسم','Category'],
+['عدد الشرايط في العلبة','Strips per box'],['حد التنبيه (علبة)','Low-stock alert (boxes)'],
+['سعر شراء العلبة','Box purchase price'],['سعر بيع العلبة','Box selling price'],
+['الكمية الموجودة دلوقتي (علبة)','Quantity on hand now (boxes)'],['تاريخ الصلاحية','Expiry date'],
+['رقم الباتش','Batch number'],['اختياري','Optional'],['ده إكسسوار مش دواء','This is an accessory, not a medicine'],
+['إلغاء','Cancel'],['حفظ الصنف','Save item'],['اتحفظ صنف','Item saved'],['بمادة','with'],
+['استلام كمية —','Receive stock —'],['عدد العلب','Number of boxes'],['المورد','Supplier'],
+['من غير مورد (دفع فوري)','No supplier (pay now)'],['+ مورد جديد…','+ New supplier…'],
+['اسم المورد الجديد','New supplier name'],['تسجيل الاستلام','Record receipt'],['اكتب اسم المورد','Enter supplier name'],
+['استلمت','Received'],[' علبة',' boxes'],['بدائل بنفس المادة الفعالة','Alternatives with the same active ingredient'],
+['اكتب اسم الدواء الناقص أو المادة الفعالة','Type the missing drug name or active ingredient'],
+['البديل بيظهر بنفس المادة الفعالة أو نفس التركيبة، والمتوفر الأول.','Alternatives share the same active ingredient or formula; in-stock first.'],
+['مفيش نتيجة','No results'],['مفيش صنف بالاسم أو المادة دي في المخزون.','No item with this name or ingredient in stock.'],
+['من غير مادة فعالة مسجلة','No active ingredient recorded'],['الموجود منه:','In stock:'],
+['نفس التركيبة','Same formula'],['مادة مشتركة','Shared ingredient'],['بيع علبة','Sell box'],['بيع شريط','Sell strip'],
+['مفيش بديل مسجل بنفس المادة. ضيف المادة الفعالة للأصناف من «مخزون وصلاحيات» عشان البدائل تظهر.','No alternative with the same ingredient. Add active ingredients in Stock & Expiry so alternatives appear.'],
+['إكسسوارات الصيدلية','Pharmacy accessories'],['+ إكسسوار جديد','+ New accessory'],['بيع','Sell'],
+['لسه مفيش إكسسوارات. ضيف الشاش والقطن والكحول ومستلزمات العناية هنا، منفصلة عن الأدوية.','No accessories yet. Add gauze, cotton, alcohol and care supplies here, separate from medicines.'],
+['خرج اليوم:','Out today:'],[' — المتبقي:',' — Remaining:'],['مسجل في نواقص الشيفت','Logged in shift shortages'],
+[' بواسطة ',' by '],['اختر المورد','Choose supplier'],['سأطلبه','I will order it'],['لن أطلبه','I will not order it'],
+['أصناف خرجت اليوم','Items out today'],['سأطلبها','Will order'],['لن أطلبها','Will not order'],
+['نواقص شيفت اليوم',"Today's shift shortages"],['مجموعة حسب آخر مورد','Grouped by last supplier'],
+['مجمع الطلبية كلها','Whole order combined'],['+ صنف جديد يدويًا','+ New item manually'],
+['تسجيل ناقص في الشيفت','Log shift shortage'],['اعتماد الطلبية وطباعتها','Approve & print order'],
+['طلبية اليوم',"Today's order"],
+['لم يخرج أي صنف اليوم بعد. كل صنف يباع اليوم سيظهر هنا تلقائيًا بوحدته، علبة أو شريطًا، مع المتبقي منه.','Nothing went out today yet. Every item sold today appears here automatically in its unit (box or strip) with what remains.'],
+['مجمع الطلبية —','Combined order —'],['من غير مورد محدد','No supplier set'],['طلبية:','Order:'],
+['طلبيات معتمدة بانتظار الاستلام','Approved orders awaiting receipt'],['من غير مورد','No supplier'],
+['واتساب','WhatsApp'],['استلام الطلبية','Receive order'],
+['لا توجد طلبيات معتمدة بانتظار الاستلام.','No approved orders awaiting receipt.'],
+['آخر طلبيات مستلمة','Recently received orders'],[' صنف',' items'],
+['لا توجد أصناف معلّمة بـ«سأطلبه» لاعتمادها','No items marked “I will order it” to approve.'],
+['اعتمدت الطلبية في','Order approved in'],[' مجموعة حسب المورد',' supplier group(s)'],
+['استلام طلبية —','Receive order —'],
+['اكتب تاريخ الصلاحية ورقم الباتش لكل صنف، وسيزيد المخزون ويُسجل المبلغ على حساب المورد.','Enter expiry date and batch for each item; stock increases and the amount is recorded on the supplier account.'],
+['تأكيد الاستلام','Confirm receipt'],['استلمت الطلبية وزاد المخزون','Order received and stock increased'],
+[' واتسجل ',' recorded '],[' على حساب ',' on account of '],
+['الصنف اللي خلص','Item that finished'],['ابحث بالاسم أو مرّر الباركود','Search by name or scan barcode'],
+[' — الموجود ',' — in stock '],['الكمية المطلوبة','Quantity needed'],['الوحدة','Unit'],
+['تسجيل الناقص','Log shortage'],['اختار الصنف الأول','Choose the item first'],['اتسجل','Logged'],
+['في نواقص الشيفت وهيظهر في طلبية اليوم','in shift shortages; it will appear in today’s order'],
+['شيفتات وحضور','Shifts & attendance'],
+['صاحب الصيدلية لسه ما ضافش عمال. ضيفهم من «صلاحيات العمال» بأرقامهم السرية وصلاحياتهم.','The owner has not added staff yet. Add them from Worker Permissions with PINs and permissions.'],
+['تسجيل دخول وخروج الشيفت','Shift check-in / check-out'],
+['كل موظف يسجل دخوله أول الشيفت وخروجه آخره، وساعات الشغل تتحسب لوحدها وتروح لحساب الراتب. كل بيعة وناقص بيتسجل باسم اللي في الشيفت.','Each employee checks in at shift start and out at the end; hours are counted automatically for payroll. Every sale and shortage is recorded under the person on shift.'],
+['في الشيفت من','On shift since'],['مش في شيفت','Not on shift'],[' — ساعات النهارده ',' — hours today '],
+[' — ساعات الشهر ',' — hours this month '],['تسجيل خروج','Check out'],['تسجيل دخول','Check in'],
+['آخر الشيفتات','Recent shifts'],[' — دخول ',' — in '],[' — خروج ',' — out '],[' — لسه شغال',' — still working'],
+[' ساعة',' h'],['لسه مفيش شيفتات مسجلة.','No shifts recorded yet.'],
+['رواتب الشهر الحالي —','Current month payroll —'],
+['الراتب = عدد ساعات الشهر ÷ 26 × سعر الساعة الشهري.','Salary = month hours ÷ 26 × monthly hourly rate.'],
+['النهارده آخر يوم في الشهر، والراتب بيتحسب دلوقتي وهيتأرشف أول ما ندخل الشهر اللي بعده.','Today is the last day of the month; salary is calculated now and archived when the next month starts.'],
+['آخر يوم في الشهر الراتب يتحسب ويتعمل له أرشيف أول ما ندخل الشهر اللي بعده.','On the last day of the month salary is calculated and archived when the next month starts.'],
+['ساعات الشهر:','Month hours:'],[' — سعر الساعة الشهري:',' — monthly hourly rate:'],['سعر الساعة','Hourly rate'],
+['حفظ السعر','Save rate'],
+['لسه مفيش عمال. ضيفهم من «صلاحيات العمال» وبعدين حدد سعر الساعة الشهري لكل واحد من هنا.','No staff yet. Add them from Worker Permissions, then set each monthly hourly rate here.'],
+['إجمالي رواتب الشهر','Total month payroll'],['أرشيف الرواتب','Payroll archive'],['شهر ','Month '],
+[' — الإجمالي ',' — total '],[' ساعة ÷ 26 × ',' h ÷ 26 × '],
+['لسه مفيش شهور مؤرشفة. أول أرشيف هيتعمل أول ما ندخل الشهر اللي بعده.','No archived months yet. The first archive is created when the next month starts.'],
+['ما اتباعش قبل كده','Never sold'],['تقرير يومي','Daily report'],['تقرير شهري','Monthly report'],
+['مبيعات النهارده',"Today's sales"],[' فاتورة',' invoices'],['ربح النهارده',"Today's profit"],
+['بيع كاش','Cash sales'],['بيع آجل','Credit sales'],['نواقص شيفت النهارده',"Today's shift shortages"],
+['سجلها','logged by'],[' — مطلوب ',' — needed '],['مفيش نواقص مسجلة النهارده.','No shortages logged today.'],
+['قرب ينتهي (90 يوم)','Expiring soon (90 days)'],['مفيش أصناف قربت تنتهي.','Nothing expiring soon.'],
+['جديد','New'],['% عن الشهر اللي فات','% vs last month'],['مبيعات الشهر','Month sales'],
+[' فاتورة — ',' invoices — '],['ربح الشهر','Month profit'],['أفضل أصناف الشهر','Top items this month'],
+['اتبيع','sold'],['لسه مفيش مبيعات الشهر ده.','No sales this month yet.'],
+['أصناف راكدة (ما اتباعتش من 30 يوم)','Stagnant items (not sold for 30 days)'],
+[' — آخر بيع: ',' — last sale: '],['مفيش أصناف راكدة.','No stagnant items.'],
+['التقرير المالي — لصاحب الصيدلية بس','Financial report — owner only'],
+['اللي في الخزنة','Cash in drawer'],['آجل عند العملاء','Customer credit'],['عليك للموردين','Owed to suppliers'],
+['قيمة المخزون بسعر الشراء','Stock value at cost'],['رواتب الشهر المستحقة','Month payroll due'],
+['ربح الشهر بعد الرواتب','Month profit after payroll'],['الصيدلية النهارده','Pharmacy today'],
+['بيع وروشتات','Sales & Prescriptions'],['طلبية اليوم',"Today's order"],
+['صلاحيات قربت تنتهي','Expiring soon'],['انت في الشيفت من','You are on shift since'],
+['تسجيل دخول الشيفت','Shift check-in'],['تسجيل ناقص','Log shortage'],
+['مخزون وصلاحيات','Stock & Expiry'],['الطلبية اليومية','Daily Order'],['إكسسوارات','Accessories'],
+['الرواتب','Payroll'],['تقارير الصيدلية','Pharmacy Reports'],['بدائل بنفس المادة الفعالة','Alternatives'],
+['اتسجل دخول','Checked in'],['اتسجل خروج','Checked out'],[' — اشتغل ',' — worked '],
+['اتحفظ سعر الساعة الشهري','Monthly hourly rate saved'],['صاحب الصيدلية','Pharmacy owner'],['عامل','Worker'],
+['بالسالب ','Negative '],[' علبة',' boxes'],[' و',' and '],[' شريط',' strips'],['قطعة','piece'],
+['شيل','Remove'],[' — عليه ',' — owes '],['جنيه','EGP'],['ريال','SAR']
+];
+function phTranslateText(t){
+ if(phLang()!=='en'||!t)return t;
+ var out=t;
+ PH_I18N.slice().sort(function(a,b){return b[0].length-a[0].length}).forEach(function(pair){
+  if(out.indexOf(pair[0])>=0)out=out.split(pair[0]).join(pair[1]);
+ });
+ return out;
+}
+function phTranslateDOM(root){
+ if(!root||phLang()!=='en'||!isPh())return;
+ var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(function(n){var v=phTranslateText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+ root.querySelectorAll&&root.querySelectorAll('[placeholder]').forEach(function(el){
+  el.setAttribute('placeholder',phTranslateText(el.getAttribute('placeholder')));
+ });
+}
+var PH_NAV_EN={'ph-pos':'Sales & Prescriptions','ph-stock':'Stock & Expiry','ph-alt':'Alternatives',
+ 'ph-order':'Daily Order','ph-acc':'Accessories','ph-shifts':'Shifts & Attendance',
+ 'ph-salary':'Payroll','ph-reports':'Pharmacy Reports',dashboard:'Home',settings:'Settings',permissions:'Worker Permissions'};
+var PH_NAV_AR={'ph-pos':'بيع وروشتات','ph-stock':'مخزون وصلاحيات','ph-alt':'بدائل','ph-order':'الطلبية اليومية',
+ 'ph-acc':'إكسسوارات','ph-shifts':'شيفتات وحضور','ph-salary':'الرواتب','ph-reports':'تقارير الصيدلية',
+ dashboard:'الرئيسية',settings:'الإعدادات',permissions:'صلاحيات العمال'};
+function phApplyNavLabels(){
+ if(!isPh()){
+  document.querySelectorAll('.nav-btn').forEach(function(b){
+   var label=PH_NAV_AR[b.dataset.view];if(!label)return;
+   b.childNodes.forEach(function(n){if(n.nodeType===3&&n.nodeValue.trim())n.nodeValue=label});
+  });
+  return;
+ }
+ var en=phLang()==='en',map=en?PH_NAV_EN:PH_NAV_AR;
+ document.querySelectorAll('.nav-btn').forEach(function(b){
+  var label=map[b.dataset.view];if(!label)return;
+  b.childNodes.forEach(function(n){if(n.nodeType===3&&n.nodeValue.trim())n.nodeValue=label});
+ });
+ var active=document.querySelector('.view.on');
+ if(active&&map[active.id.replace('view-','')]){
+  var t=document.getElementById('view-title');if(t)t.textContent=map[active.id.replace('view-','')];
+ }
+}
+function phRenderSettingsPanel(){
+ var view=document.getElementById('view-settings');if(!view)return;
+ var panel=document.getElementById('ph-lang-panel');
+ if(!isPh()){if(panel)panel.remove();return}
+ if(!panel){
+  panel=document.createElement('div');panel.id='ph-lang-panel';panel.className='panel';
+  view.insertBefore(panel,view.firstChild);
+ }
+ var en=phLang()==='en';
+ panel.innerHTML='<h3>'+(en?'Pharmacy Language':'لغة الصيدلية')+'</h3>'
+  +'<p class="muted small">'+(en?'Pharmacy screens are in English by default. Switch to Arabic here; other trades stay as they are.':'شاشات الصيدلية بالإنجليزية افتراضيًا. حوّلها للعربي من هنا، وباقي المجالات زي ما هي.')+'</p>'
+  +'<div class="field"><label class="f">'+(en?'Language':'اللغة')+'</label>'
+  +'<select id="ph-lang-select"><option value="en"'+(en?' selected':'')+'>English</option>'
+  +'<option value="ar"'+(!en?' selected':'')+'>العربية</option></select></div>';
+ document.getElementById('ph-lang-select').addEventListener('change',function(){
+  phData().lang=this.value;markDirty();
+  phApplyNavLabels();phRenderSettingsPanel();refreshCurrentPhView();
+  toast(this.value==='ar'?'لغة الصيدلية بقت عربي':'Pharmacy language: English');
+ });
+}
+
 /* ---------- بيع وروشتات ---------- */
 function phCartTotals(){
  var sub=Math.round(phCart.reduce(function(s,l){return s+l.qty*l.price},0)*100)/100;
@@ -4341,7 +4591,7 @@ function renderPos(){
    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px">'
    +(list.length?list.map(function(it){
      var p=ensurePh(it),exp=nearestExpiry(it);
-     return '<div class="row-card" style="flex-direction:column;align-items:stretch;gap:8px"><div class="title">'+esc(it.name)+'</div>'
+     return '<div class="row-card" style="flex-direction:column;align-items:stretch;gap:8px"><div class="title">'+esc(it.name)+'</div><div>'+phBadgesHTML(p)+'</div>'
       +'<div class="small muted">'+(p.actives.length?esc(p.actives.join(' + '))+'<br>':'')+'الموجود: <b>'+stockText(it)+'</b>'
       +(exp?'<br>أقرب صلاحية: '+esc(exp):'')+'<br>العلبة '+money(it.sell)+(p.stripsPerBox>1?' — الشريط '+money(stripPrice(it)):'')+'</div>'
       +'<div style="display:flex;gap:8px"><button class="btn small primary" data-ph="add-box" data-id="'+it.id+'" style="flex:1">+ علبة</button>'
@@ -4440,6 +4690,7 @@ function itemRowHTML(it,actions){
  var expBadge=exp?(exp<todayStr()?'<span class="badge low">صلاحية منتهية '+esc(exp)+'</span>'
    :'<span class="badge '+(exp<=todayStr(new Date(Date.now()+90*864e5))?'':'ok')+'">أقرب صلاحية '+esc(exp)+'</span>'):'';
  return '<div class="row-card"><div class="grow"><div class="title">'+esc(it.name)+'</div>'
+  +phBadgesHTML(p)
   +'<span class="badge grey">'+esc(it.cat)+'</span> <span class="badge '+(totalStrips(it)<=0?'low':'ok')+'">'+stockText(it)+'</span> '+expBadge
   +(p.drugBarcode?' <span class="badge grey">باركود '+esc(p.drugBarcode)+'</span>':'')
   +'<div class="small muted">'+(p.actives.length?'المادة الفعالة: '+esc(p.actives.join(' + '))+'<br>':'')
@@ -4455,7 +4706,11 @@ function renderStock(){
  var exp=expiringItems(90);
  var meds=s.items.filter(function(it){return !ensurePh(it).isAccessory});
  var q=phStockQuery.trim();
- var list=meds.filter(function(it){return !q||itemMatchesQuery(it,q)||ensurePh(it).actives.join(' ').indexOf(q)>=0});
+ var list=meds.filter(function(it){
+   if(phSectionFilter!=='all'&&ensurePh(it).section!==phSectionFilter)return false;
+   return !q||itemMatchesQuery(it,q)||ensurePh(it).actives.join(' ').indexOf(q)>=0
+    ||ensurePh(it).actives.map(activeBase).join(' ').indexOf(q.toLowerCase())>=0});
+ var dbResults=catalogSearch(phDbQuery);
  el.innerHTML=statCards([
    ['أصناف أدوية',meds.length],
    ['قربت تنتهي (90 يوم)',exp.filter(function(x){return !x.expired}).length],
@@ -4466,8 +4721,22 @@ function renderStock(){
      return '<div class="hist-row"><span><strong>'+esc(x.item.name)+'</strong> <span class="small muted">باتش '+esc(x.batch)+' — '+stockText(x.item)+'</span></span>'
       +'<span class="badge '+(x.expired?'low':'')+'">'+(x.expired?'منتهية ':'تنتهي ')+esc(x.expiry)+'</span></div>';
     }).join('')):'')
+  +card(phT('Egypt Drug Database','قاعدة أدوية مصر'),
+   '<p class="muted small">'+phT('Search '+(PHDB.drugs||[]).length+' known Egyptian drugs and '+(PHDB.actives||[]).length+' active ingredients with strengths, then add the drug to your stock. Prices and barcodes are entered by you from the pack — verify the strength on the pack.',
+     'ابحث في '+(PHDB.drugs||[]).length+' دواء معروف في مصر و'+(PHDB.actives||[]).length+' مادة فعالة بتركيزاتها، وضيف الدواء لمخزونك. الأسعار والباركود تدخلها انت من العلبة، واتأكد من التركيز على العلبة.')+'</p>'
+   +'<input id="ph-db-search" type="search" placeholder="'+phT('Search drug, active ingredient, form… e.g. Panadol, Sildenafil, syrup','ابحث باسم الدواء أو المادة الفعالة أو الشكل…')+'" value="'+esc(phDbQuery)+'" style="width:100%">'
+   +(phDbQuery.trim()?(dbResults.length?dbResults.map(function(dr){
+      var idx=(PHDB.drugs||[]).indexOf(dr);
+      return '<div class="row-card"><div class="grow"><div class="title">'+esc(dr.name)+' — '+esc(dr.nameAr)+'</div>'
+       +'<div>'+phBadgesHTML(dr)+'</div>'
+       +'<div class="small muted">'+esc(dr.actives.map(function(x){return x[0]+' '+x[1]}).join(' + '))+'</div></div>'
+       +'<div class="row-actions"><button class="btn small primary" data-ph="db-add" data-idx="'+idx+'">'+phT('Add to stock','ضيف للمخزون')+'</button></div></div>';
+     }).join(''):'<p class="muted">'+phT('No drug found in the database. Add it manually with New item.','مفيش دواء مطابق في القاعدة. ضيفه يدويًا من صنف جديد.')+'</p>'):''))
   +card('مخزون الأدوية',
    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn primary" data-ph="new-item">+ صنف جديد</button>'
+   +'<select id="ph-section-filter" style="min-height:44px;padding:6px 10px;border-radius:10px">'
+   +'<option value="all"'+(phSectionFilter==='all'?' selected':'')+'>'+phT('All sections','كل التصنيفات')+'</option>'
+   +Object.keys(PH_SECTIONS).map(function(a){return '<option value="'+a+'"'+(phSectionFilter===a?' selected':'')+'>'+esc(secLabel(a))+'</option>'}).join('')+'</select>'
    +'<input id="ph-stock-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو الباركود" value="'+esc(phStockQuery)+'" style="flex:1;min-width:220px"></div>'
    +(list.length?list.map(function(it){
       return itemRowHTML(it,'<button class="btn small primary" data-ph="receive-item" data-id="'+it.id+'">استلام كمية</button>'
@@ -4476,13 +4745,19 @@ function renderStock(){
      }).join(''):'<p class="muted">مفيش أصناف مطابقة. دوس «صنف جديد» وضيف أول دواء بباركوده ومادته الفعالة.</p>'));
  var search=document.getElementById('ph-stock-search');
  search.addEventListener('input',function(){phStockQuery=search.value;renderStock();var n=document.getElementById('ph-stock-search');n.focus();n.setSelectionRange(n.value.length,n.value.length)});
+ var dbSearch=document.getElementById('ph-db-search');
+ if(dbSearch)dbSearch.addEventListener('input',function(){phDbQuery=dbSearch.value;renderStock();var n=document.getElementById('ph-db-search');n.focus();n.setSelectionRange(n.value.length,n.value.length)});
+ var secFilter=document.getElementById('ph-section-filter');
+ if(secFilter)secFilter.addEventListener('change',function(){phSectionFilter=secFilter.value;renderStock()});
 }
 var editingPhItem=null, formActives=[];
 function activesFieldHTML(){
  var p=phData();
  return '<div class="field"><label class="f">المادة الفعالة (تقدر تضيف أكتر من مادة)</label>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="phf-active-select" style="flex:2;min-width:200px">'
-  +p.actives.map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>'}).join('')+'</select>'
+  +activeOptions().map(function(a){return '<option value="'+esc(a.value)+'">'+esc(a.label)+'</option>'}).join('')
+  +p.actives.filter(function(a){return !activeOptions().some(function(o){return o.value===a})})
+    .map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>'}).join('')+'</select>'
   +'<button type="button" class="btn" id="phf-active-add">ضيف المادة</button></div>'
   +'<div id="phf-actives" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="phf-active-new" type="text" placeholder="مادة فعالة جديدة مش في القائمة" style="flex:2;min-width:200px">'
@@ -4495,16 +4770,26 @@ function renderFormActives(){
  }).join(''):'<span class="muted small">لسه ما اخترتش مادة فعالة.</span>';
  box.querySelectorAll('[data-active-del]').forEach(function(b){b.onclick=function(){formActives.splice(+b.dataset.activeDel,1);renderFormActives()}});
 }
-function openPhItemForm(id,isAccessory){
+function openPhItemForm(id,isAccessory,prefill){
  var s=S(),p=phData();
  editingPhItem=id||null;
  var it=id?itemById(id):null;
- var ph=it?ensurePh(it):{stripsPerBox:3,actives:[],drugBarcode:'',batches:[],isAccessory:!!isAccessory};
+ var ph=it?ensurePh(it):{stripsPerBox:(prefill&&prefill.stripsPerBox)||3,
+   actives:(prefill&&prefill.actives)||[],drugBarcode:'',batches:[],isAccessory:!!isAccessory,
+   form:(prefill&&prefill.form)||(isAccessory?'other':'tablet'),
+   audience:(prefill&&prefill.audience)||'adults',
+   section:(prefill&&prefill.section)||'general'};
  formActives=(ph.actives||[]).slice();
  var cats=s.categories;
  openModal(it?'تعديل صنف':'صنف جديد'+(isAccessory?' — إكسسوار':''),
   '<form id="ph-item-form">'
-  +'<div class="field"><label class="f">اسم الصنف</label><input id="phf-name" type="text" required value="'+esc(it?it.name:'')+'" placeholder="مثال: باراسيتامول 500 مجم"></div>'
+  +'<div class="field"><label class="f">اسم الصنف</label><input id="phf-name" type="text" required value="'+esc(it?it.name:((prefill&&prefill.name)||''))+'" placeholder="مثال: باراسيتامول 500 مجم"></div>'
+  +'<div class="grid2"><div class="field"><label class="f">'+phT('Dosage form','شكل الدواء')+'</label><select id="phf-form">'
+  +Object.keys(PH_FORMS).map(function(f){return '<option value="'+f+'"'+(ph.form===f?' selected':'')+'>'+esc(formLabel(f))+'</option>'}).join('')+'</select></div>'
+  +'<div class="field"><label class="f">'+phT('For','الفئة')+'</label><select id="phf-audience">'
+  +Object.keys(PH_AUDIENCES).map(function(a){return '<option value="'+a+'"'+(ph.audience===a?' selected':'')+'>'+esc(audLabel(a))+'</option>'}).join('')+'</select></div></div>'
+  +'<div class="field"><label class="f">'+phT('Section','التصنيف')+'</label><select id="phf-section">'
+  +Object.keys(PH_SECTIONS).map(function(a){return '<option value="'+a+'"'+(ph.section===a?' selected':'')+'>'+esc(secLabel(a))+'</option>'}).join('')+'</select></div>'
   +'<div class="grid2"><div class="field"><label class="f">باركود الدواء (اكتبه أو مرّره بالقارئ)</label><input id="phf-barcode" type="text" inputmode="numeric" value="'+esc(ph.drugBarcode||'')+'" placeholder="الباركود اللي جاي على العلبة"></div>'
   +'<div class="field"><label class="f">القسم</label><select id="phf-cat">'+cats.map(function(c){return '<option value="'+esc(c)+'"'+(it&&it.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>'
   +activesFieldHTML()
@@ -4519,6 +4804,10 @@ function openPhItemForm(id,isAccessory){
   +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
   +'<button type="submit" class="btn primary">حفظ الصنف</button></div></form>',true);
  renderFormActives();
+ document.getElementById('phf-form').addEventListener('change',function(){
+  if(this.value==='feminine_wash_liquid'||this.value==='feminine_wash_powder')
+   document.getElementById('phf-audience').value='women';
+ });
  document.getElementById('phf-active-add').onclick=function(){
   var a=document.getElementById('phf-active-select').value;
   if(a&&formActives.indexOf(a)<0)formActives.push(a);
@@ -4530,7 +4819,8 @@ function openPhItemForm(id,isAccessory){
   if(formActives.indexOf(a)<0)formActives.push(a);
   document.getElementById('phf-active-new').value='';
   var sel=document.getElementById('phf-active-select');
-  sel.innerHTML=p.actives.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
+  sel.innerHTML=activeOptions().map(function(x){return '<option value="'+esc(x.value)+'">'+esc(x.label)+'</option>'}).join('')
+   +p.actives.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
   sel.value=a;renderFormActives();markDirty();
  };
  document.getElementById('ph-item-form').addEventListener('submit',function(ev){
@@ -4548,6 +4838,10 @@ function openPhItemForm(id,isAccessory){
   pp.stripsPerBox=spb;pp.actives=formActives.slice();
   pp.drugBarcode=document.getElementById('phf-barcode').value.trim();
   pp.isAccessory=document.getElementById('phf-accessory').checked;
+  pp.form=document.getElementById('phf-form').value;
+  pp.audience=document.getElementById('phf-audience').value;
+  pp.section=document.getElementById('phf-section').value;
+  if(pp.form==='feminine_wash_liquid'||pp.form==='feminine_wash_powder')pp.audience='women';
   if(!it){
    var qty=num(document.getElementById('phf-qty').value);
    if(qty>0)addStrips(target,Math.round(qty*spb),document.getElementById('phf-batch').value.trim(),document.getElementById('phf-expiry').value);
@@ -4607,15 +4901,15 @@ function receiveStock(it,qty,unit,costPerBox,batch,expiry,supplier){
 
 /* ---------- بدائل ---------- */
 function alternativesFor(it){
- var s=S(),acts=ensurePh(it).actives;
+ var s=S(),acts=ensurePh(it).actives.map(activeBase);
  if(!acts.length)return[];
  return s.items.filter(function(x){
   if(x.id===it.id)return false;
-  var xa=ensurePh(x).actives;
+  var xa=ensurePh(x).actives.map(activeBase);
   return xa.some(function(a){return acts.indexOf(a)>=0});
  }).sort(function(a,b){
-  var sa=ensurePh(a).actives.filter(function(x){return acts.indexOf(x)>=0}).length;
-  var sb=ensurePh(b).actives.filter(function(x){return acts.indexOf(x)>=0}).length;
+  var sa=ensurePh(a).actives.map(activeBase).filter(function(x){return acts.indexOf(x)>=0}).length;
+  var sb=ensurePh(b).actives.map(activeBase).filter(function(x){return acts.indexOf(x)>=0}).length;
   return sb-sa;
  });
 }
@@ -4635,7 +4929,7 @@ function renderAlt(){
    '<p class="muted">الموجود منه: <b>'+stockText(it)+'</b> — العلبة '+money(it.sell)+'</p>'
    +(alts.length?alts.map(function(x){
       var same=ensurePh(x).actives.length===ensurePh(it).actives.length
-       &&ensurePh(x).actives.every(function(a){return ensurePh(it).actives.indexOf(a)>=0});
+       &&ensurePh(x).actives.map(activeBase).every(function(a){return ensurePh(it).actives.map(activeBase).indexOf(a)>=0});
       return itemRowHTML(x,'<span class="badge '+(same?'ok':'grey')+'">'+(same?'نفس التركيبة':'مادة مشتركة')+'</span>'
        +'<button class="btn small primary" data-ph="alt-sell" data-id="'+x.id+'">بيع علبة</button>'
        +(ensurePh(x).stripsPerBox>1?'<button class="btn small" data-ph="alt-sell-strip" data-id="'+x.id+'">بيع شريط</button>':''));
@@ -4697,6 +4991,7 @@ function orderRowHTML(r,date){
  var s=S();
  var unitLabel=r.unit==='strip'?'شريط':'علبة';
  return '<div class="row-card"><div class="grow"><div class="title">'+esc(r.name)+'</div>'
+  +(r.item?'<div>'+phBadgesHTML(ensurePh(r.item))+'</div>':'')
   +'<div class="small muted">خرج اليوم: <b>'+fmt(r.out)+' '+unitLabel+'</b>'
   +(r.item?' — المتبقي: <b>'+stockText(r.item)+'</b>':'')
   +(r.fromShortage?' — <span class="badge low">مسجل في نواقص الشيفت'+(r.by?' بواسطة '+esc(r.by):'')+'</span>':'')
@@ -5068,11 +5363,20 @@ function refreshCurrentPhView(){
   var sec=document.getElementById('view-'+v);
   if(sec&&sec.classList.contains('on'))RENDER[v]();
  });
- renderDashExtras();
+ renderDashExtras();phApplyNavLabels();
+ document.querySelectorAll('.view.on').forEach(function(sec){phTranslateDOM(sec)});
+ var dash=document.getElementById('ph-dash');if(dash)phTranslateDOM(dash);
 }
-window.daftarakPharmacyRender=function(v){if(RENDER[v])RENDER[v]();renderDashExtras()};
+window.daftarakPharmacyRender=function(v){
+ if(RENDER[v])RENDER[v]();
+ renderDashExtras();phRenderSettingsPanel();phApplyNavLabels();
+ var sec=document.getElementById('view-'+v);if(sec)phTranslateDOM(sec);
+ var dash=document.getElementById('ph-dash');if(dash)phTranslateDOM(dash);
+};
 window.daftarakPharmacy={stripPrice:stripPrice,salaryFor:salaryFor,orderRows:orderRows,
- alternativesFor:alternativesFor,totalStrips:totalStrips,stockText:stockText,ensurePh:ensurePh};
+ alternativesFor:alternativesFor,totalStrips:totalStrips,stockText:stockText,ensurePh:ensurePh,
+ catalogSearch:catalogSearch,activeBase:activeBase,phLang:phLang,phBadgesHTML:phBadgesHTML,
+ activeOptions:activeOptions,PH_FORMS:PH_FORMS,PH_AUDIENCES:PH_AUDIENCES,PH_SECTIONS:PH_SECTIONS};
 function init(){
  var nav=document.getElementById('main-nav');if(!nav)return;
  var views=[['ph-pos','بيع وروشتات'],['ph-stock','مخزون وصلاحيات'],['ph-alt','بدائل'],
@@ -5101,6 +5405,11 @@ function init(){
   else if(a==='save-sale')savePhSale();
   else if(a==='shortage-quick')openShortageForm();
   else if(a==='new-item')openPhItemForm(null,false);
+  else if(a==='db-add'){
+   var dr=(PHDB.drugs||[])[+btn.dataset.idx];
+   if(dr)openPhItemForm(null,false,{name:dr.name,form:dr.form,audience:dr.audience,section:dr.section,
+    stripsPerBox:dr.stripsPerBox,actives:dr.actives.map(function(x){return x[0]+' '+x[1]})});
+  }
   else if(a==='new-accessory')openPhItemForm(null,true);
   else if(a==='edit-item')openPhItemForm(id,false);
   else if(a==='receive-item')openReceiveForm(id);
@@ -5140,6 +5449,16 @@ function init(){
   document.querySelectorAll('.nav-btn[data-ph]').forEach(function(b){
    b.style.display=allowed[b.dataset.view]?'':'none';
   });
+ }
+ phApplyNavLabels();phRenderSettingsPanel();
+ if(window.MutationObserver){
+  var phObs=new MutationObserver(function(){
+   if(!isPh()||phLang()!=='en')return;
+   var modal=document.getElementById('modal-card');if(modal)phTranslateDOM(modal);
+   var toastEl=document.getElementById('toast');
+   if(toastEl&&toastEl.textContent){var tt=phTranslateText(toastEl.textContent);if(tt!==toastEl.textContent)toastEl.textContent=tt}
+  });
+  phObs.observe(document.body,{childList:true,subtree:true,characterData:true});
  }
  setInterval(function(){if(isPh()){ensureSalaryArchive();renderDashExtras()}},30000);
  setTimeout(function(){if(isPh()){ensureSalaryArchive();renderDashExtras()}},800);
