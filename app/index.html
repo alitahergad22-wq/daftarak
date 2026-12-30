@@ -1137,8 +1137,8 @@ function invoiceWhatsAppText(inv){
   if(inv.taxAmount)lines.push("ضريبة القيمة المضافة "+Math.round((inv.taxRate||0)*100)+"%: "+money(inv.taxAmount,inv.country));
   if(inv.invoiceType==="tax"&&inv.shopTaxNumber)lines.push("الرقم الضريبي: "+inv.shopTaxNumber);
   lines.push("*الإجمالي: "+money(inv.total,inv.country)+"*");
-  lines.push("المدفوع ("+inv.method+"): "+money(inv.paid));
-  if(inv.remaining>0)lines.push("الباقي آجل: "+money(inv.remaining));
+  lines.push("المدفوع ("+inv.method+"): "+money(inv.paid,inv.country));
+  if(inv.remaining>0)lines.push("الباقي آجل: "+money(inv.remaining,inv.country));
   else lines.push("الحساب خالص.");
   if(state.shop.phone)lines.push("","للاستفسار: "+state.shop.phone);
   lines.push("","شكرًا لتعاملك معنا");
@@ -1348,6 +1348,7 @@ function startApp(){
   applyTheme();applyCurrencyLabels();renderAll();updateSaveUI();
   showView("dashboard");
 }
+function notifyCountryChanged(){try{document.dispatchEvent(new Event("daftarak-country-changed"))}catch(e){}}
 function showView(v){
   currentView=v;
   document.querySelectorAll(".view").forEach(function(el){el.classList.toggle("on",el.id==="view-"+v)});
@@ -1356,6 +1357,7 @@ function showView(v){
   if(v==="settings")renderSettings();
   if(window.daftarakQuotesRender)window.daftarakQuotesRender(v);
   if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);
+  if(v==="dashboard"&&window.daftarakRenderAllV2)window.daftarakRenderAllV2();
   var mainEl=document.querySelector("main");if(mainEl)mainEl.scrollTop=0;
 }
 function renderAll(){
@@ -1400,7 +1402,7 @@ function renderDashboard(){
     return '<div class="hist-row"><span><strong>فاتورة '+inv.no+'</strong> — '+esc(inv.customerName)
       +(inv.status==="cancelled"?' <span class="badge low">ملغية</span>':"")
       +'<br><span class="small muted">'+dateLabel(inv.date)+"، "+timeLabel(inv.date)+(inv.createdBy?" — باعها: "+esc(inv.createdBy):"")+'</span></span>'
-      +'<span class="money">'+money(inv.total)+'</span></div>';
+      +'<span class="money">'+money(inv.total,inv.country)+'</span></div>';
   }).join(""):'<p class="muted" style="margin:0">لسه مفيش فواتير. اعمل أول فاتورة من «فاتورة بيع».</p>';
 }
 
@@ -1835,9 +1837,9 @@ function renderReports(){
   $("invoices-list").innerHTML=all.length?all.map(function(inv){
     return '<div class="hist-row"><span><strong>فاتورة '+inv.no+'</strong> — '+esc(inv.customerName)
       +(inv.status==="cancelled"?' <span class="badge low">ملغية</span>':"")
-      +(inv.remaining>0&&inv.status!=="cancelled"?' <span class="badge">باقي آجل '+money(inv.remaining)+'</span>':"")
-      +'<br><span class="small muted">'+dateLabel(inv.date)+"، "+timeLabel(inv.date)+" — مدفوع "+money(inv.paid)+(inv.createdBy?" — باعها: "+esc(inv.createdBy):"")+'</span></span>'
-      +'<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="money">'+money(inv.total)+'</span>'
+      +(inv.remaining>0&&inv.status!=="cancelled"?' <span class="badge">باقي آجل '+money(inv.remaining,inv.country)+'</span>':"")
+      +'<br><span class="small muted">'+dateLabel(inv.date)+"، "+timeLabel(inv.date)+" — مدفوع "+money(inv.paid,inv.country)+(inv.createdBy?" — باعها: "+esc(inv.createdBy):"")+'</span></span>'
+      +'<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="money">'+money(inv.total,inv.country)+'</span>'
       +(inv.status!=="cancelled"&&whatsappInvoiceURL(inv)
         ?'<a class="btn small wa" href="'+esc(whatsappInvoiceURL(inv))+'" target="_blank" rel="noopener"><svg class="ic"><use href="#i-chat"/></svg> إرسال واتساب</a>':"")
       +'<button class="btn small" data-action="view-invoice" data-id="'+inv.id+'">عرض</button>'
@@ -2075,13 +2077,13 @@ function openHistory(kind,id){
           +'<summary style="cursor:pointer;font-weight:900">فاتورة '+inv.no
           +' — '+dateLabel(inv.date)+'، '+timeLabel(inv.date)
           +(inv.status==="cancelled"?' <span class="badge low">ملغية</span>':"")
-          +' — الإجمالي '+money(inv.total)
-          +' — مدفوع '+money(inv.paid)+' — باقي '+money(inv.remaining)
-          +((inv.returnedTotal||0)>0?' — مرتجع '+money(inv.returnedTotal):"")
+          +' — الإجمالي '+money(inv.total,inv.country)
+          +' — مدفوع '+money(inv.paid,inv.country)+' — باقي '+money(inv.remaining,inv.country)
+          +((inv.returnedTotal||0)>0?' — مرتجع '+money(inv.returnedTotal,inv.country):"")
           +'<br><span class="small muted">باعها: <span data-ph-keep-ar="1">'
           +esc(inv.createdBy||"غير مسجل")+'</span>'
-          +((inv.discount||0)>0?' — خصم الفاتورة '+money(inv.discount):"")
-          +((inv.delivery&&inv.delivery.fee)>0?' — دليفري '+money(inv.delivery.fee):"")
+          +((inv.discount||0)>0?' — خصم الفاتورة '+money(inv.discount,inv.country):"")
+          +((inv.delivery&&inv.delivery.fee)>0?' — دليفري '+money(inv.delivery.fee,inv.country):"")
           +'</span></summary><div style="margin-top:10px">'+lines+'</div></details>';
       }).join(""):'<p class="muted">لسه ما خدش أي فاتورة.</p>')
       +'<h4>حركات الحساب</h4>';
@@ -2325,8 +2327,8 @@ function receiptHTML(inv){
     +(inv.discount?'<div class="sum-row"><span>الخصم</span><span>− '+money(inv.discount,inv.country)+'</span></div>':"")
     +(inv.taxAmount?'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((inv.taxRate||0)*100)+'%</span><span>'+money(inv.taxAmount,inv.country)+'</span></div>':"")
     +'<div class="sum-row total"><span>الإجمالي</span><span>'+money(inv.total,inv.country)+'</span></div>'
-    +'<div class="sum-row"><span>المدفوع ('+esc(inv.method)+')</span><span>'+money(inv.paid)+'</span></div>'
-    +(inv.remaining>0?'<div class="sum-row"><span>الباقي آجل</span><span>'+money(inv.remaining)+'</span></div>':"")
+    +'<div class="sum-row"><span>المدفوع ('+esc(inv.method)+')</span><span>'+money(inv.paid,inv.country)+'</span></div>'
+    +(inv.remaining>0?'<div class="sum-row"><span>الباقي آجل</span><span>'+money(inv.remaining,inv.country)+'</span></div>':"")
     +'<div class="c" style="margin-top:16px">شكرًا لتعاملكم معنا</div></div>';
 }
 
@@ -2908,7 +2910,7 @@ function handleSubmit(id){
       TRADES[trade].cats.forEach(function(c){if(state.categories.indexOf(c)<0)state.categories.push(c)});
       applyTheme();
     }
-    markDirty();applyCurrencyLabels();renderAll();renderSettings();
+    markDirty();applyCurrencyLabels();renderAll();renderSettings();notifyCountryChanged();
     toast(state.shop.invoiceType==="tax"&&!state.shop.taxNumber
       ?"اتحفظت بيانات المحل — اكتب الرقم الضريبي عشان يظهر في الفاتورة الضريبية"
       :"اتحفظت بيانات المحل — "+countryInfo().name+"، العملة "+currencyName()
@@ -2951,7 +2953,7 @@ document.addEventListener("click",function(ev){
     setupPharmacyUseDatabase=!pharmacyChoice||pharmacyChoice.value!=="zero";
     state=freshState(setupTrade,$("setup-shop").value.trim(),num($("setup-cash").value),a==="start-samples",
       $("setup-country")?$("setup-country").value:"EG",setupPharmacyUseDatabase);
-    cart=[];persist();dirty=false;sessionStorage.setItem("daftarak_role","owner");
+    cart=[];persist();dirty=false;notifyCountryChanged();sessionStorage.setItem("daftarak_role","owner");
     sessionStorage.removeItem("daftarak_worker_id");sessionStorage.removeItem("daftarak_worker_name");
     startApp();
     if(ownerPass){
@@ -3154,9 +3156,9 @@ function renderCartSummaryOnly(){
    ولا تغيير عملة الفواتير المسجلة قبل كده. */
 function applyCountryChange(code){
   if(!state||!COUNTRIES[code])return;
-  if(state.shop.country===code){applyCurrencyLabels();return}
+  if(state.shop.country===code){applyCurrencyLabels();notifyCountryChanged();return}
   state.shop.country=code;
-  markDirty();applyCurrencyLabels();renderAll();
+  markDirty();applyCurrencyLabels();renderAll();notifyCountryChanged();
   var sel=$("set-country");if(sel)sel.value=code;
   if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(currentView);
   if(window.daftarakFillClosingPanels)window.daftarakFillClosingPanels();
@@ -3548,6 +3550,7 @@ function render(){
  };
  el.querySelectorAll('[data-supdel]').forEach(function(b){b.onclick=function(){if(confirm('حذف الفاتورة دي؟')){d.splice(+b.dataset.supdel,1);save(d);render();}};});
 }
+document.addEventListener('daftarak-country-changed',function(){if(document.getElementById('supinv-body'))render();});
 function init(){
  var view=document.getElementById('view-suppliers');if(!view||document.getElementById('supinv-body'))return;
  var wrap=document.createElement('div');wrap.innerHTML='<h3 style="margin-top:22px">فواتير الموردين بالصور</h3><p class="muted">صور فاتورة المورد وارفعها هنا، هتتخزن مع اسمه وتاريخها ومبلغها ويتسجل المبلغ على حسابه. ولو معاك ملف أصناف الفاتورة جاهز، استورده واختار المورد فتنزل الأصناف في المخزون والفاتورة على حسابه.</p><div id="supinv-body"></div>';
@@ -4875,6 +4878,8 @@ function groupNav(){
 }
 function userIsTyping(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))||!!document.querySelector('#modal.open,.modal-overlay');}
 function renderAllV2(){renderDash();renderShortages();renderDaily();renderChecks();renderMovement();renderLabels();renderDebts();renderPermissions();}
+window.daftarakRenderAllV2=renderAllV2;
+document.addEventListener('daftarak-country-changed',function(){renderAllV2()});
 function init(){
  injectCSS();ensureWorkers(load());lockScreen();calculator();protectReset();protectPermissions();costHelper();autoBackup();
  addNav('purchaseOrders','طلبية شراء','🧾','suppliers');
@@ -7803,8 +7808,8 @@ function openSaleReturnForm(){
    return '<option value="'+x.idx+'">'+esc(x.line.name)+' — '+t218('sold','اتباع')+' '+fmt(x.line.qty)
     +' '+esc(x.line.unit||'')+' — '+t218('returnable','قابل للمرتجع')+' '+fmt(x.maxQty)+'</option>'}).join('');
   info.innerHTML=t218('Customer','العميل')+': '+escName(inv.customerName)
-   +' — '+t218('total','الإجمالي')+' '+money(inv.total)
-   +' — '+t218('paid','مدفوع')+' '+money(inv.paid)
+   +' — '+t218('total','الإجمالي')+' '+money(inv.total,inv.country)
+   +' — '+t218('paid','مدفوع')+' '+money(inv.paid,inv.country)
    +' — '+t218('credit','آجل')+' '+money(inv.remaining)
    +' — '+t218('sold by','باعها')+' '+escName(inv.createdBy||t218('not recorded','غير مسجل'));
  }
