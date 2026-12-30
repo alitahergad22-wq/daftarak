@@ -40,11 +40,11 @@ button.alt{background:#e79a1e;color:#17251c}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 var CFG={apiKey:"AIzaSyClgj68gpa8Vm1OhukLsQUiNpLWb34UBLY",authDomain:"daftarak-25ba3.firebaseapp.com",projectId:"daftarak-25ba3",storageBucket:"daftarak-25ba3.firebasestorage.app",messagingSenderId:"863546158834",appId:"1:863546158834:web:7930a99135f7c60181aa6b"};
-var auth=null,db=null,uid=null,dev=null,items=[],cur='جنيه';
+var auth=null,db=null,uid=null,dev=null,items=[],cur='جنيه',country='EG';
 if(typeof firebase==='undefined'){document.getElementById('msg').textContent='مفيش إنترنت أو مكتبة Firebase ما اتحملتش، اتأكد من النت وحدّث الصفحة.';}
 else{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function money(n){return (Math.round((+n||0)*100)/100).toLocaleString('ar-EG')+' '+cur}
+function money(n){var d=country==='OM'?3:2,f=Math.pow(10,d);return (Math.round((+n||0)*f)/f).toLocaleString(d===3?'en-US':'ar-EG',{minimumFractionDigits:d===3?3:0,maximumFractionDigits:d})+' '+cur}
 document.getElementById('go').onclick=function(){
  if(!auth){document.getElementById('msg').textContent='مفيش إنترنت، اتأكد من النت وحدّث الصفحة.';return;}
  auth.signInWithEmailAndPassword(document.getElementById('email').value.trim(),document.getElementById('pass').value)
@@ -68,7 +68,7 @@ async function loadAll(){
  if(!uid||!dev)return;
  var ref=db.collection('shops').doc(uid).collection('devices').doc(dev);
  var doc=await ref.get();if(!doc.exists)return;
- var d=doc.data();cur=d.currency||'جنيه';
+ var d=doc.data();cur=d.currency||'جنيه';country=d.country||(cur==='ريال عُماني'?'OM':'EG');
  document.getElementById('shop').textContent=d.shopName+' — '+d.deviceId;
  document.getElementById('updated').textContent='آخر تحديث: '+(d.updatedAtMs?new Date(d.updatedAtMs).toLocaleString('ar-EG'):'—');
  var s=d.summary||{};
