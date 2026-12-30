@@ -226,16 +226,17 @@
   body.trade-pharmacy #main-nav{display:flex;flex-direction:column}
   body.trade-pharmacy #main-nav .nav-btn[data-view="dashboard"]{order:1}
   body.trade-pharmacy #main-nav .nav-btn[data-view="ph-pos"]{order:2}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-stock"]{order:3}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-alt"]{order:4}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-order"]{order:5}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-acc"]{order:6}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-reports"]{order:7}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-salary"]{order:8}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-shifts"]{order:9}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="permissions"]{order:10}
-  body.trade-pharmacy #main-nav .nav-btn[data-view="settings"]{order:11}
-  body.trade-pharmacy .nav-btn:not([data-ph]):not([data-view="dashboard"]):not([data-view="settings"]):not([data-view="permissions"]){display:none!important}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="quotes"]{order:3}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-stock"]{order:4}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-alt"]{order:5}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-order"]{order:6}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-acc"]{order:7}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-reports"]{order:8}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-salary"]{order:9}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="ph-shifts"]{order:10}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="permissions"]{order:11}
+  body.trade-pharmacy #main-nav .nav-btn[data-view="settings"]{order:12}
+  body.trade-pharmacy .nav-btn:not([data-ph]):not([data-view="dashboard"]):not([data-view="settings"]):not([data-view="permissions"]):not([data-view="quotes"]){display:none!important}
   body.trade-pharmacy #view-dashboard .quick{display:none}
   .ph-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fff;margin-inline-end:6px;vertical-align:middle}
   .ph-form-tablet{background:#2563eb}.ph-form-capsule{background:#7c3aed}.ph-form-syrup{background:#db2777}
@@ -495,6 +496,7 @@
     <nav id="main-nav">
       <button class="nav-btn on" data-view="dashboard"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
       <button class="nav-btn" data-view="pos"><svg class="ic"><use href="#i-receipt"/></svg>فاتورة بيع</button>
+      <button class="nav-btn" data-view="quotes"><svg class="ic"><use href="#i-notebook"/></svg>عروض الأسعار</button>
       <button class="nav-btn" data-view="items"><svg class="ic"><use href="#i-box"/></svg>المخزون</button>
       <button class="nav-btn" data-view="customers"><svg class="ic"><use href="#i-users"/></svg>العملاء والآجل</button>
       <button class="nav-btn" data-view="suppliers"><svg class="ic"><use href="#i-truck"/></svg>الموردين</button>
@@ -607,9 +609,15 @@
           <button class="btn primary big" style="width:100%;margin-top:14px" data-action="save-invoice">
             <svg class="ic"><use href="#i-check"/></svg> <span id="save-invoice-label">حفظ الفاتورة</span>
           </button>
+          <button class="btn" style="width:100%;margin-top:10px" data-action="save-quote">حفظ كعرض سعر (من غير بيع)</button>
           <button class="btn ghost" style="width:100%;margin-top:6px" data-action="clear-cart">إلغاء الفاتورة دي وابدأ من جديد</button>
         </div>
       </div>
+    </section>
+
+    <!-- quotes / عروض الأسعار -->
+    <section class="view" id="view-quotes">
+      <div id="quotes-body"></div>
     </section>
 
     <!-- items -->
@@ -876,7 +884,7 @@ var TRADES = {
     ]}
 };
 var VIEW_TITLES={dashboard:"الرئيسية",pos:"فاتورة بيع",items:"المخزون والأصناف",customers:"العملاء والآجل",
-  suppliers:"الموردين وشراء البضاعة",cash:"الخزنة",reports:"الفواتير والتقارير",settings:"الإعدادات","ph-pos":"بيع","ph-stock":"مخزون وصلاحيات","ph-alt":"بدائل بنفس المادة الفعالة","ph-order":"الطلبية اليومية","ph-acc":"إكسسوارات الصيدلية","ph-shifts":"شيفتات وحضور","ph-salary":"رواتب الصيدلية","ph-reports":"تقارير الصيدلية"};
+  suppliers:"الموردين وشراء البضاعة",cash:"الخزنة",reports:"الفواتير والتقارير",settings:"الإعدادات",quotes:"عروض الأسعار","ph-pos":"بيع","ph-stock":"مخزون وصلاحيات","ph-alt":"بدائل بنفس المادة الفعالة","ph-order":"الطلبية اليومية","ph-acc":"إكسسوارات الصيدلية","ph-shifts":"شيفتات وحضور","ph-salary":"رواتب الصيدلية","ph-reports":"تقارير الصيدلية"};
 
 /* ================= state ================= */
 var state=null, started=false, dirty=false;
@@ -1049,8 +1057,8 @@ function invoiceType(){return state&&state.shop&&state.shop.invoiceType==="tax"?
 function money(n,code){return fmt(n)+" "+currencyName(code)}
 window.daftarakCurrencyName=function(){return currencyName()};
 window.daftarakCountryInfo=function(){return countryInfo()};
-function applyCurrencyLabels(){
-  var cur=currencyName();
+function applyCurrencyLabels(code){
+  var cur=currencyName(code);
   var a=$("cart-discount-label");if(a)a.textContent="خصم ("+cur+")";
   var b=$("cart-paid-label");if(b)b.textContent="العميل دفع كام؟ ("+cur+")";
   var c=$("setup-cash-label");if(c)c.textContent="فلوس في الخزنة دلوقتي ("+cur+")";
@@ -1156,8 +1164,8 @@ function freshState(trade,shopName,openingCash,withSamples,country,pharmacyUseDa
   var s={version:1,shop:{name:shopName||"محلي",owner:"",phone:"",trade:trade,
       country:COUNTRIES[country]?country:"EG",invoiceType:"normal",taxNumber:"",address:"",themeMode:themeMode(),
       pharmacyUseDatabase:trade==="pharmacy"?(pharmacyUseDatabase!==false):true},
-    categories:t.cats.slice(),items:[],customers:[],suppliers:[],invoices:[],purchases:[],cashTx:[],ledger:[],
-    seq:{invoice:1,item:1}};
+    categories:t.cats.slice(),items:[],customers:[],suppliers:[],invoices:[],quotes:[],purchases:[],cashTx:[],ledger:[],
+    seq:{invoice:1,item:1,quote:1}};
   /* الصيدلية ما يتزرعش فيها أصناف تجريبية بكميات أبدًا؛
      قاعدة الأدوية للمساعدة بالاسم والمادة، والمخزون يبدأ صفر. */
   if(withSamples&&trade!=="pharmacy")addSamples(s,trade);
@@ -1241,9 +1249,10 @@ document.addEventListener("click",function(){
 });
 function normalizeState(s){
   if(!s||typeof s!=="object"||!s.shop||!Array.isArray(s.items))return null;
-  ["customers","suppliers","invoices","purchases","cashTx","ledger","categories"].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
+  ["customers","suppliers","invoices","quotes","purchases","cashTx","ledger","categories"].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
   if(!s.seq||typeof s.seq!=="object")s.seq={};
   if(!s.seq.invoice)s.seq.invoice=s.invoices.length+1;
+  if(!s.seq.quote)s.seq.quote=s.quotes.length+1;
   if(!TRADES[s.shop.trade])s.shop.trade="general";
   if(!COUNTRIES[s.shop.country])s.shop.country="EG";
   if(s.shop.invoiceType!=="tax")s.shop.invoiceType="normal";
@@ -1345,6 +1354,7 @@ function showView(v){
   document.querySelectorAll(".nav-btn").forEach(function(b){b.classList.toggle("on",b.dataset.view===v)});
   $("view-title").textContent=VIEW_TITLES[v]||"";
   if(v==="settings")renderSettings();
+  if(window.daftarakQuotesRender)window.daftarakQuotesRender(v);
   if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);
   var mainEl=document.querySelector("main");if(mainEl)mainEl.scrollTop=0;
 }
@@ -1354,6 +1364,7 @@ function renderAll(){
   $("brand-shop").textContent=state.shop.name||"محلي";
   document.title="دفترك — "+(state.shop.name||"برنامج إدارة المحل")+" (نسخة تجريبية)";
   renderDashboard();renderPos();renderItems();renderCustomers();renderSuppliers();renderCash();renderReports();
+  if(window.daftarakQuotesRender)window.daftarakQuotesRender();
 }
 
 /* ================= dashboard ================= */
@@ -3095,15 +3106,23 @@ document.addEventListener("click",function(ev){
 document.addEventListener("submit",function(ev){
   ev.preventDefault();handleSubmit(ev.target.id);
 });
+/* الكتابة في خانات البحث ما تتعطلش: إعادة رسم القوائم الكبيرة
+   (مئات الأصناف) بتتأجل لحد ما يقف عن الكتابة لحظة، فالحروف
+   بتتسجل فورًا والتركيز ما بيضيعش. */
+var searchRenderTimers={};
+function scheduleSearchRender(key,fn){
+  clearTimeout(searchRenderTimers[key]);
+  searchRenderTimers[key]=setTimeout(fn,140);
+}
 document.addEventListener("input",function(ev){
   var t=ev.target;
-  if(t.id==="pos-search")renderPos();
-  else if(t.id==="items-search")renderItems();
+  if(t.id==="pos-search")scheduleSearchRender("pos",renderPos);
+  else if(t.id==="items-search")scheduleSearchRender("items",renderItems);
   else if(t.id==="classify-new-cat")classifyNewCat=t.value;
-  else if(t.id==="addcat-search")renderAddToCategoryList();
-  else if(t.id==="customers-search")renderCustomers();
-  else if(t.id==="suppliers-search")renderSuppliers();
-  else if(t.id==="cart-discount"||t.id==="cart-paid")renderCart();
+  else if(t.id==="addcat-search")scheduleSearchRender("addcat",renderAddToCategoryList);
+  else if(t.id==="customers-search")scheduleSearchRender("customers",renderCustomers);
+  else if(t.id==="suppliers-search")scheduleSearchRender("suppliers",renderSuppliers);
+  else if(t.id==="cart-discount"||t.id==="cart-paid")renderCartSummaryOnly();
   else if(t.id==="cart-customer-phone"){cartPhoneDirty=true;updateWaUI()}
   else if(t.hasAttribute("data-cart-qty")){
     cart[+t.dataset.cartQty].qty=r2(num(t.value));
@@ -3128,6 +3147,21 @@ function renderCartSummaryOnly(){
     var l=cart[idx];if(!l)return;
     var m=row.querySelector(".money");if(m)m.textContent=money(l.qty*l.price);
   });
+}
+/* تغيير الدولة من الإعدادات بيطبق فورًا على البرنامج كله —
+   العملة والضريبة وكل الشاشات والتقارير والخزنة والفواتير الجديدة —
+   من غير ما يستنى زرار الحفظ، ومن غير تحويل المبالغ القديمة
+   ولا تغيير عملة الفواتير المسجلة قبل كده. */
+function applyCountryChange(code){
+  if(!state||!COUNTRIES[code])return;
+  if(state.shop.country===code){applyCurrencyLabels();return}
+  state.shop.country=code;
+  markDirty();applyCurrencyLabels();renderAll();
+  var sel=$("set-country");if(sel)sel.value=code;
+  if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(currentView);
+  if(window.daftarakFillClosingPanels)window.daftarakFillClosingPanels();
+  toast("اتحول البرنامج لـ"+countryInfo().name+" — العملة "+currencyName()
+    +"، الضريبة "+Math.round(taxRate()*100)+"%");
 }
 document.addEventListener("change",function(ev){
   var t=ev.target;
@@ -3155,7 +3189,8 @@ document.addEventListener("change",function(ev){
     updateAddToCategoryCount();
   }
   else if(t.id==="stmt-month")renderStatementBody();
-  else if(t.id==="setup-country"){applyCurrencyLabels()}
+  else if(t.id==="setup-country"){applyCurrencyLabels(t.value)}
+  else if(t.id==="set-country"){applyCountryChange(t.value)}
   else if(t.id==="import-file"){importBackupFile(t.files[0]);t.value=""}
   else if(t.hasAttribute&&t.hasAttribute("data-cart-qty"))renderCart();
 });
@@ -3168,8 +3203,9 @@ window.addEventListener("beforeunload",function(ev){
 /* ================= keyboard shortcuts (desktop) ================= */
 document.addEventListener("keydown",function(ev){
   if(!started||$("modal").classList.contains("open"))return;
-  if(ev.key==="F2"){ev.preventDefault();showView("pos");$("pos-search").focus();$("pos-search").select()}
-  else if(ev.key==="F9"&&currentView==="pos"){ev.preventDefault();saveInvoice()}
+  var typing=ev.target&&(ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA"||ev.target.tagName==="SELECT"||ev.target.isContentEditable);
+  if(ev.key==="F2"&&!typing){ev.preventDefault();showView("pos");$("pos-search").focus();$("pos-search").select()}
+  else if(ev.key==="F9"&&currentView==="pos"&&!typing){ev.preventDefault();saveInvoice()}
   else if(ev.key==="Enter"&&ev.target.id==="pos-search"){
     ev.preventDefault();
     var scanned=itemByCodeOrBarcode(ev.target.value);
@@ -3539,7 +3575,7 @@ function deviceId(){return localStorage.getItem('daftarak_device')||(window.daft
 async function hash(s){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daftarak:'+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
 async function checkReset(code){var p=(code||'').trim().split('-');if(p.length<4||p[0]!=='DAFTARAK'||p[1]!=='RESET')return false;var expiry=parseInt(p[2],10),sig=p.slice(3).join('-');if(!expiry||expiry<Date.now())return false;try{var key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(sig),new TextEncoder().encode(deviceId()+'|RESET|'+expiry));}catch(e){return false;}}
-function gotoView(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='view-'+v)});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x.dataset.view===v)});var titles={dashboard:'الرئيسية',pos:'فاتورة بيع',items:'المخزون والأصناف',customers:'العملاء والآجل',suppliers:'الموردين وشراء البضاعة',cash:'الخزنة',reports:'الفواتير والتقارير',settings:'الإعدادات',purchaseOrders:'طلبية شراء / فاتورة مورد',employees:'العمال والمرتبات',tamween:'قسم التموين',shortages:'النواقص',daily:'تقرير اليوم',checks:'شيكات وأقساط',movement:'حركة الأصناف',labels:'ملصقات وباركود',permissions:'صلاحيات العمال','ph-pos':'بيع','ph-stock':'مخزون وصلاحيات','ph-alt':'بدائل بنفس المادة الفعالة','ph-order':'الطلبية اليومية','ph-acc':'إكسسوارات الصيدلية','ph-shifts':'شيفتات وحضور','ph-salary':'رواتب الصيدلية','ph-reports':'تقارير الصيدلية'};var t=document.getElementById('view-title');if(t)t.textContent=titles[v]||v;var _m=document.querySelector('main');if(_m)_m.scrollTop=0;renderAllV2();if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);}
+function gotoView(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='view-'+v)});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x.dataset.view===v)});var titles={dashboard:'الرئيسية',pos:'فاتورة بيع',items:'المخزون والأصناف',customers:'العملاء والآجل',suppliers:'الموردين وشراء البضاعة',cash:'الخزنة',reports:'الفواتير والتقارير',settings:'الإعدادات',quotes:'عروض الأسعار',purchaseOrders:'طلبية شراء / فاتورة مورد',employees:'العمال والمرتبات',tamween:'قسم التموين',shortages:'النواقص',daily:'تقرير اليوم',checks:'شيكات وأقساط',movement:'حركة الأصناف',labels:'ملصقات وباركود',permissions:'صلاحيات العمال','ph-pos':'بيع','ph-stock':'مخزون وصلاحيات','ph-alt':'بدائل بنفس المادة الفعالة','ph-order':'الطلبية اليومية','ph-acc':'إكسسوارات الصيدلية','ph-shifts':'شيفتات وحضور','ph-salary':'رواتب الصيدلية','ph-reports':'تقارير الصيدلية'};var t=document.getElementById('view-title');if(t)t.textContent=titles[v]||v;var _m=document.querySelector('main');if(_m)_m.scrollTop=0;renderAllV2();if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);}
 
 /* ---------- 16: الهوية والألوان ---------- */
 function injectCSS(){
@@ -3630,7 +3666,7 @@ function workerPerms(){
 function canView(view,perms){
  if(!perms)return true;
  var map={
-  dashboard:perms.dashboardCards||perms.reports,permissions:false,pos:perms.sales,items:perms.itemSearch||perms.inventory,
+  dashboard:perms.dashboardCards||perms.reports,permissions:false,pos:perms.sales,quotes:perms.sales||perms.phSales,items:perms.itemSearch||perms.inventory,
   customers:perms.collect||perms.customers,suppliers:perms.suppliers,purchaseOrders:perms.purchaseOrders,cash:perms.cash||perms.expenses||perms.payoutCustomer||perms.payoutOwner,
   reports:perms.reports,daily:perms.reports,settings:perms.settings,
   employees:perms.employees,tamween:perms.tamween,shortages:perms.inventory,
@@ -3779,7 +3815,7 @@ function applyRole(){
  });
  document.querySelectorAll('.nav-group').forEach(function(g){g.style.display='none';});
  if(chip)chip.textContent='المستخدم الحالي: '+w.name;
- var order=['ph-pos','ph-alt','ph-shifts','ph-order','ph-stock','pos','dashboard','items','customers','purchaseOrders','suppliers','cash','reports','daily','shortages','movement','labels','checks','employees','tamween','settings'];
+ var order=['ph-pos','quotes','ph-alt','ph-shifts','ph-order','ph-stock','pos','dashboard','items','customers','purchaseOrders','suppliers','cash','reports','daily','shortages','movement','labels','checks','employees','tamween','settings'];
  var first=order.filter(function(v){return canView(v,perms)})[0];
  if(first)gotoView(first);
 }
@@ -3797,7 +3833,7 @@ function protectPermissions(){
   if(!btn)return;
   var a=btn.dataset.action,allowed=true;
   if(a==='goto')allowed=canView(btn.dataset.view,perms);
-  else if(['save-invoice','pos-add','pos-cat','cart-inc','cart-dec','cart-del','clear-cart','pay-full','pay-none','toggle-whatsapp'].indexOf(a)>=0)allowed=perms.sales;
+  else if(['save-invoice','save-quote','pos-add','pos-cat','cart-inc','cart-dec','cart-del','clear-cart','pay-full','pay-none','toggle-whatsapp'].indexOf(a)>=0)allowed=perms.sales;
   else if(['view-invoice','print-invoice-a4','download-invoice','cancel-invoice'].indexOf(a)>=0)allowed=perms.sales||perms.reports;
   else if(a==='pay-customer'||a==='transfer-customer')allowed=perms.collect||perms.customers;
   else if(['add-customer','edit-customer','delete-customer','history-customer','statement-customer','stmt-print'].indexOf(a)>=0)allowed=perms.customers;
@@ -3846,7 +3882,7 @@ function openSwitchUserModal(){
  var opts='<option value="owner">👑 صاحب المحل'+(u.role==='owner'?' (الحالي)':'')+'</option>'
   +d.workers.map(function(w,i){return '<option value="'+esc(w.id)+'">👤 '+esc(w.name)+' — عامل رقم '+(i+1)+(u.id===w.id?' (الحالي)':'')+'</option>';}).join('');
  var overlay=document.createElement('div');
- overlay.id='v2-switch-modal';
+ overlay.id='v2-switch-modal';overlay.className='modal-overlay';
  overlay.style.cssText='position:fixed;inset:0;background:rgba(13,59,36,.72);z-index:100001;display:flex;align-items:center;justify-content:center;padding:18px;font-family:sans-serif';
  overlay.innerHTML='<form id="v2-switch-form" style="background:#fffdf7;color:#17251c;border-radius:18px;padding:26px;width:100%;max-width:440px;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
   +'<h3 style="margin:0 0 6px;font-size:22px">تبديل المستخدم</h3>'
@@ -4380,7 +4416,7 @@ function passModal(title,fields,submitLabel,onSubmit){
  return new Promise(function(resolve){
   var old=document.getElementById('v2-pass-modal');if(old)old.remove();
   var overlay=document.createElement('div');
-  overlay.id='v2-pass-modal';
+  overlay.id='v2-pass-modal';overlay.className='modal-overlay';
   overlay.style.cssText='position:fixed;inset:0;background:rgba(13,59,36,.72);z-index:100001;display:flex;align-items:center;justify-content:center;padding:18px;font-family:sans-serif';
   overlay.innerHTML='<form id="v2-pass-form" style="background:#fff;color:#17251c;border-radius:18px;padding:26px;width:100%;max-width:440px;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
    +'<h3 style="margin:0 0 6px;font-size:22px">'+esc(title)+'</h3>'
@@ -4398,7 +4434,11 @@ function passModal(title,fields,submitLabel,onSubmit){
   document.body.appendChild(overlay);
   var form=document.getElementById('v2-pass-form');
   var errorEl=document.getElementById('v2-pass-error');
-  var first=form.querySelector('input');if(first)setTimeout(function(){first.focus()},30);
+  var first=form.querySelector('input');
+  if(first){first.focus();setTimeout(function(){if(document.body.contains(first))first.focus()},30);
+   setTimeout(function(){if(document.body.contains(first)&&document.activeElement!==first&&!form.contains(document.activeElement))first.focus()},180);}
+  form.addEventListener('click',function(ev){ev.stopPropagation();
+   var inp=ev.target.closest&&ev.target.closest('input');if(inp)inp.focus();});
   function close(result){overlay.remove();document.removeEventListener('keydown',onKey,true);resolve(result);}
   function onKey(ev){if(ev.key==='Escape'){ev.preventDefault();close(false);}}
   document.addEventListener('keydown',onKey,true);
@@ -4833,6 +4873,7 @@ function groupNav(){
  label('v2-group-acc','الحسابات','customers');
  label('v2-group-mgmt','الإدارة','employees');
 }
+function userIsTyping(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))||!!document.querySelector('#modal.open,.modal-overlay');}
 function renderAllV2(){renderDash();renderShortages();renderDaily();renderChecks();renderMovement();renderLabels();renderDebts();renderPermissions();}
 function init(){
  injectCSS();ensureWorkers(load());lockScreen();calculator();protectReset();protectPermissions();costHelper();autoBackup();
@@ -4844,7 +4885,7 @@ function init(){
  addNav('labels','ملصقات وباركود','🏷️','settings');
  addNav('permissions','صلاحيات العمال','🔐','settings');
  dashboardExtras();returnsPanel();debtsLoyaltyPanel();purchaseOrdersPanel();settingsExtras();groupNav();switchUserButton();applyRole();
- setInterval(renderAllV2,60000);
+ setInterval(function(){if(!userIsTyping())renderAllV2()},60000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -5445,6 +5486,7 @@ function phTranslateText(t){
  return out;
 }
 var phOrigText=(typeof WeakMap!=='undefined')?new WeakMap():null;
+var phHasTranslated=false;
 var phOrigAttr=(typeof WeakMap!=='undefined')?new WeakMap():null;
 function phEn(){return isPh()&&phLang()==='en'}
 /* شاشات ما قبل الدخول عربي دايمًا مهما كان آخر مجال:
@@ -5462,6 +5504,7 @@ function phTranslateNode(n){
  if(rec&&rec.translated===v)return;
  var out=phTranslateText(v);
  if(out!==v){
+  phHasTranslated=true;
   if(phOrigText)phOrigText.set(n,{orig:(rec&&rec.translated===v)?rec.orig:v,translated:out});
   n.nodeValue=out;
  }
@@ -5475,6 +5518,7 @@ function phTranslateAttrs(el){
   if(all&&all[a]&&all[a].translated===v)return;
   var out=phTranslateText(v);
   if(out!==v){
+   phHasTranslated=true;
    if(phOrigAttr){all=all||{};all[a]={orig:v,translated:out};phOrigAttr.set(el,all)}
    el.setAttribute(a,out);
   }
@@ -5508,7 +5552,7 @@ function phTranslateDOM(root,force){
  if(root===document.body)phTranslateChrome();
 }
 function phRestoreDOM(root){
- if(!root)return;
+ if(!root||!phHasTranslated)return;
  if(root.nodeType===3){
   var rec=phOrigText?phOrigText.get(root):null;
   if(rec&&root.nodeValue===rec.translated)root.nodeValue=rec.orig;
@@ -5527,7 +5571,7 @@ function phRestoreDOM(root){
     if(el.getAttribute(a)===all[a].translated)el.setAttribute(a,all[a].orig);
    });
   });
- if(root===document.body)phRestoreChrome();
+ if(root===document.body){phRestoreChrome();phHasTranslated=false}
 }
 var phOrigTitle=null,phTranslatedTitle=null;
 function phTranslateChrome(){
@@ -5555,9 +5599,9 @@ function phApplyLanguage(){
 
 var PH_NAV_EN={'ph-pos':'Sales','ph-stock':'Stock & Expiry','ph-alt':'Alternatives',
  'ph-order':'Daily Order','ph-acc':'Accessories','ph-shifts':'Shifts & Attendance',
- 'ph-salary':'Payroll','ph-reports':'Pharmacy Reports',dashboard:'Home',settings:'Settings',permissions:'Worker Permissions'};
+ 'ph-salary':'Payroll','ph-reports':'Pharmacy Reports',quotes:'Quotations',dashboard:'Home',settings:'Settings',permissions:'Worker Permissions'};
 var PH_NAV_AR={'ph-pos':'بيع','ph-stock':'مخزون وصلاحيات','ph-alt':'بدائل','ph-order':'الطلبية اليومية',
- 'ph-acc':'إكسسوارات','ph-shifts':'شيفتات وحضور','ph-salary':'الرواتب','ph-reports':'تقارير الصيدلية',
+ 'ph-acc':'إكسسوارات','ph-shifts':'شيفتات وحضور','ph-salary':'الرواتب','ph-reports':'تقارير الصيدلية',quotes:'عروض الأسعار',
  dashboard:'الرئيسية',settings:'الإعدادات',permissions:'صلاحيات العمال'};
 function phApplyNavLabels(){
  if(!isPh()){
@@ -5755,6 +5799,7 @@ function renderPos(){
   +'<input id="ph-delivery-phone" type="tel" value="'+esc(phDeliveryPhone||'')+'"></div></div>'
   +'<div class="ph-pay"><button class="btn cash" data-ph="save-cash">كاش</button>'
   +'<button class="btn" data-ph="save-credit">آجل</button></div>'
+  +'<button class="btn" data-quote="save-ph" style="width:100%;margin-top:10px">'+phT('Save as quotation (no sale)','حفظ كعرض سعر (من غير بيع)')+'</button>'
   +'<button class="btn" data-ph="shortage-quick" style="width:100%;margin-top:10px">صنف خلص؟ سجّله في نواقص الشيفت</button>'
   +'</div></div>';
  el.innerHTML=html;
@@ -8523,6 +8568,8 @@ document.addEventListener('keydown',function(ev){
  var pos=document.getElementById('view-ph-pos');
  if(!pos||!pos.classList.contains('on'))return;
  if(document.querySelector('.modal-overlay'))return;
+ var typing=ev.target&&(ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA'||ev.target.tagName==='SELECT'||ev.target.isContentEditable);
+ if(typing)return;
  if(ev.key==='F2'){ev.preventDefault();var s=document.getElementById('ph-pos-search');if(s){s.focus();s.select()}}
  else if(ev.key==='F4'){ev.preventDefault();var b=document.querySelector('[data-ph218="hold-invoice"]');if(b)b.click()}
  else if(ev.key==='F8'){ev.preventDefault();savePhSale('cash')}
@@ -8562,7 +8609,7 @@ function checkDayCloseDue(){
  openDayCloseForm(key);
 }
 window.daftarakFillClosingPanels=fillGeneralClosingPanels;
-setInterval(fillGeneralClosingPanels,1500);
+setInterval(function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))return;if(document.querySelector('#modal.open,.modal-overlay'))return;fillGeneralClosingPanels()},1500);
 setInterval(checkDayCloseDue,60000);
 setTimeout(checkDayCloseDue,2500);
 window.daftarak218={ensureClosing:ensureClosing,drawerExpected:drawerExpected,
@@ -8580,7 +8627,13 @@ window.daftarak218={ensureClosing:ensureClosing,drawerExpected:drawerExpected,
  openShiftCloseForm:openShiftCloseForm,openDayCloseForm:openDayCloseForm,
  openMonthCloseForm:openMonthCloseForm,openSaleReturnForm:openSaleReturnForm,
  openSupplierReturnForm:openSupplierReturnForm,openOpeningImportForm:openOpeningImportForm,
- openStockCountForm:openStockCountForm,controlledLines:controlledLines};
+ openStockCountForm:openStockCountForm,controlledLines:controlledLines,
+ getPhCart:function(){return phCart},phCartTotals:phCartTotals,savePhSale:savePhSale,
+ getPhExtras:function(){return{discountPct:phDiscountPct,deliveryFee:phDeliveryFee,
+  deliveryAddress:phDeliveryAddress,deliveryPhone:phDeliveryPhone}},
+ setPhCartForQuote:function(lines,extras){phCart=lines||[];extras=extras||{};
+  phDiscountPct=+extras.discountPct||0;phDeliveryFee=+extras.deliveryFee||0;
+  phDeliveryAddress=extras.deliveryAddress||'';phDeliveryPhone=extras.deliveryPhone||'';}};
 
 
 /* ---------- التنقل والأزرار ---------- */
@@ -8676,7 +8729,7 @@ function init(){
  /* صلاحيات العامل على قوائم الصيدلية (القوائم دي بتتخلق بعد applyRole) */
  if(role()==='worker'){
   var perms=myPerms()||{};
-  var allowed={'ph-pos':perms.phSales,'ph-alt':perms.phAlt||perms.phSales,'ph-stock':perms.phStock,
+  var allowed={'ph-pos':perms.phSales,quotes:perms.phSales,'ph-alt':perms.phAlt||perms.phSales,'ph-stock':perms.phStock,
    'ph-order':perms.phOrder,'ph-acc':perms.phStock||perms.phSales,'ph-shifts':true,
    'ph-salary':perms.phSalary,'ph-reports':perms.phReports};
   document.querySelectorAll('.nav-btn[data-ph]').forEach(function(b){
@@ -8728,7 +8781,7 @@ function init(){
  }
  if(window.MutationObserver){
   var phObs=new MutationObserver(function(muts){
-   if(!phEn()){if(S()&&S().shop)phSetupEn=false;if(!phSetupEn)phRestoreDOM(document.body);return}
+   if(!phEn()){if(S()&&S().shop)phSetupEn=false;if(!phSetupEn&&phHasTranslated)phRestoreDOM(document.body);return}
    muts.forEach(function(mu){
     if(mu.type==='characterData')phTranslateNode(mu.target);
     else{
@@ -8744,10 +8797,543 @@ function init(){
   phObs.observe(document.body,{childList:true,subtree:true,characterData:true,
    attributes:true,attributeFilter:['placeholder','title','aria-label']});
  }
- setInterval(function(){if(isPh()){ensureSalaryArchive();renderDashExtras()}},30000);
+ setInterval(function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return;if(document.querySelector('#modal.open,.modal-overlay'))return;if(isPh()){ensureSalaryArchive();renderDashExtras()}},30000);
  setTimeout(function(){if(isPh()){ensureSalaryArchive();renderDashExtras()}},800);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<script>
+/* ===== دفترك 2.2.0: عروض الأسعار في جميع المجالات =====
+   العرض بيتحفظ برقم وتاريخ وعميل وأصناف وإجمالي، من غير بيع فعلي:
+   ما بيخصمش مخزون، وما بيدخلش خزنة أو درج، وما بيزودش دين،
+   وما بيتحسبش في المبيعات أو الربح أو تقفيل الشيفت واليوم.
+   التحويل لفاتورة بيعدي على نفس حفظ البيع العادي، وساعتها بس
+   يتخصم المخزون وتدخل الفلوس. */
+(function(){
+'use strict';
+function S(){return window.state||null}
+function isPh(){var s=S();return !!(s&&s.shop&&s.shop.trade==='pharmacy')}
+function qT(en,ar){
+  try{if(isPh()&&window.daftarakPharmacy&&window.daftarakPharmacy.phLang()==='en')return en}catch(e){}
+  return ar;
+}
+function ensureQuotes(){
+  var s=S();if(!s)return[];
+  if(!Array.isArray(s.quotes))s.quotes=[];
+  if(!s.seq||typeof s.seq!=='object')s.seq={};
+  if(!s.seq.quote)s.seq.quote=s.quotes.reduce(function(m,q){return Math.max(m,+q.no||0)},0)+1;
+  return s.quotes;
+}
+function quoteById(id){return ensureQuotes().filter(function(q){return q.id===id})[0]||null}
+function myPermsQ(){
+  if(sessionStorage.getItem('daftarak_role')!=='worker')return null;
+  try{
+    var d=JSON.parse(localStorage.getItem('daftarak_v2')||'{}');
+    var w=(d.workers||[]).filter(function(x){return x.id===sessionStorage.getItem('daftarak_worker_id')})[0];
+    return w?(w.perms||{}):{};
+  }catch(e){return{}}
+}
+function quoteCan(pharmacy){
+  var p=myPermsQ();if(!p)return true;
+  return pharmacy?!!p.phSales:!!p.sales;
+}
+function noQuotePerm(){
+  toast(qT('Quotations need the sales permission. Ask the shop owner.',
+           'عرض السعر محتاج صلاحية البيع. كلم صاحب المحل لو محتاجها.'));
+}
+function quoteTotals(q){
+  var sub=r2(q.lines.reduce(function(s,l){return s+(+l.qty||0)*(+l.price||0)},0));
+  var lineDiscount=0,discount=0,taxable=0,tax=0,total=0;
+  if(q.pharmacy){
+    q.lines.forEach(function(l){
+      l.discount=r2((+l.qty||0)*(+l.price||0)*(+l.discountPct||0)/100);
+    });
+    lineDiscount=r2(q.lines.reduce(function(s,l){return s+(+l.discount||0)},0));
+    var invoiceDiscount=r2(Math.max(0,sub-lineDiscount)*(+q.discountPct||0)/100);
+    discount=r2(lineDiscount+invoiceDiscount);
+    taxable=r2(Math.max(0,sub-discount));
+    total=r2(taxable+(+q.deliveryFee||0));
+    q.lineDiscount=lineDiscount;q.invoiceDiscount=invoiceDiscount;
+  }else{
+    discount=Math.max(0,Math.min(r2(+q.discount||0),sub));
+    taxable=r2(sub-discount);
+    tax=r2(taxable*(+q.taxRate||0));
+    total=r2(taxable+tax);
+  }
+  q.subtotal=sub;q.discount=discount;q.taxableTotal=taxable;
+  q.taxAmount=tax;q.total=total;
+  return q;
+}
+function newQuote(base){
+  var s=S();ensureQuotes();
+  var q=base||{};
+  q.id=uid();q.no=s.seq.quote++;q.date=nowISO();q.updatedAt=q.date;
+  q.status='open';q.convertedInvoiceId='';q.convertedInvoiceNo=null;
+  q.country=s.shop.country;q.currency=currencyName();
+  q.invoiceType=invoiceType();q.shopTaxNumber=s.shop.taxNumber||'';
+  q.createdBy=currentActorName();
+  q.workerId=sessionStorage.getItem('daftarak_worker_id')||'owner';
+  quoteTotals(q);
+  s.quotes.push(q);
+  markDirty();
+  return q;
+}
+function readCustomer(selId,newId,phoneId){
+  var sel=$(selId),customerId='',customerName=qT('Cash customer','عميل نقدي'),phone='';
+  if(phoneId&&$(phoneId))phone=$(phoneId).value.trim();
+  if(sel&&sel.value==='__new'){
+    customerName=($(newId).value||'').trim();
+    if(!customerName)return null;
+  }else if(sel&&sel.value){
+    var c=customerById(sel.value);
+    if(c){customerId=c.id;customerName=c.name;if(!phone)phone=c.phone||''}
+  }
+  return{customerId:customerId,customerName:customerName,customerPhone:phone,
+         customerTaxNumber:customerId?((customerById(customerId)||{}).taxNumber||''):''};
+}
+function createFromCart(){
+  var s=S();if(!s)return null;
+  if(!quoteCan(false)){noQuotePerm();return null}
+  if(!cart.length){toast(qT('The invoice is empty, add an item first','الفاتورة فاضية، ضيف صنف الأول'));return null}
+  if(cart.some(function(l){return !(l.qty>0)})){toast('في صنف كميته صفر، ظبط الكمية أو شيله');return null}
+  var cust=readCustomer('cart-customer','cart-new-customer','cart-customer-phone');
+  if(!cust){toast('اكتب اسم العميل الجديد الأول');$('cart-new-customer').focus();return null}
+  if(cust.customerPhone&&!normalizePhone(cust.customerPhone)){
+    toast('رقم التليفون مش مظبوط. اكتبه زي 01012345678، أو سيبه فاضي');
+    $('cart-customer-phone').focus();return null;
+  }
+  var t=cartTotals();
+  var q=newQuote({
+    pharmacy:false,trade:s.shop.trade,
+    customerId:cust.customerId,customerName:cust.customerName,
+    customerPhone:cust.customerPhone,customerTaxNumber:cust.customerTaxNumber,
+    lines:cart.map(function(l){var it=itemById(l.itemId);
+      return{itemId:l.itemId,name:l.name,qty:l.qty,price:l.price,
+             unit:it?it.unit:'',phUnit:'',discountPct:0,discount:0}}),
+    discount:t.discount,taxRate:t.taxRate,note:''
+  });
+  clearCart();renderAll();renderQuotes();
+  toast('اتحفظ عرض سعر رقم '+q.no+' بإجمالي '+money(q.total,q.country)
+    +' — من غير بيع، المخزون والخزنة زي ما هما');
+  openQuote(q.id);
+  return q;
+}
+function createFromPharmacy(){
+  var s=S();if(!s||!window.daftarak218)return null;
+  if(!quoteCan(true)){noQuotePerm();return null}
+  var phCart=window.daftarak218.getPhCart()||[];
+  if(!phCart.length){toast(qT('The invoice is empty','الفاتورة فاضية'));return null}
+  var cust=readCustomer('ph-customer','ph-new-customer',null);
+  if(!cust){toast(qT('Write the new customer name','اكتب اسم العميل الجديد'));return null}
+  if(!cust.customerPhone&&cust.customerId){
+    var c=customerById(cust.customerId);cust.customerPhone=c?(c.phone||''):'';
+  }
+  var extras=window.daftarak218.getPhExtras();
+  var note=($('ph-note')||{}).value||'';
+  var q=newQuote({
+    pharmacy:true,trade:'pharmacy',
+    customerId:cust.customerId,customerName:cust.customerName,
+    customerPhone:cust.customerPhone,customerTaxNumber:cust.customerTaxNumber,
+    lines:phCart.map(function(l){
+      return{itemId:l.itemId,name:l.name,qty:l.qty,price:l.price,
+             unit:l.unit==='strip'?'شريط':l.unit==='small'?(l.smallUnitName||'وحدة صغيرة'):'علبة',
+             phUnit:l.unit,smallUnitName:l.smallUnitName||'',
+             discountPct:l.discountPct||0,discount:l.discount||0}}),
+    discountPct:extras.discountPct||0,deliveryFee:extras.deliveryFee||0,
+    deliveryAddress:extras.deliveryAddress||'',deliveryPhone:extras.deliveryPhone||'',
+    taxRate:0,note:note.trim()
+  });
+  window.daftarak218.setPhCartForQuote([],{});
+  renderAll();renderQuotes();
+  if(window.daftarakPharmacyRender)window.daftarakPharmacyRender('ph-pos');
+  toast(qT('Quotation ','اتحفظ عرض سعر رقم ')+q.no+' — '+money(q.total,q.country)
+    +qT(' — no sale made, stock and cash unchanged',' — من غير بيع، المخزون والخزنة زي ما هما'));
+  openQuote(q.id);
+  return q;
+}
+function quoteStatusBadge(q){
+  if(q.status==='converted')
+    return '<span class="badge ok">'+qT('Converted to invoice ','اتحول لفاتورة رقم ')+(q.convertedInvoiceNo||'')+'</span>';
+  return '<span class="badge">'+qT('Open','مفتوح')+'</span>';
+}
+function keepAr(v){return '<span data-ph-keep-ar="1">'+esc(v==null?'':v)+'</span>'}
+function renderQuotes(){
+  var el=$('quotes-body');if(!el)return;
+  var s=S();if(!s){el.innerHTML='';return}
+  var list=ensureQuotes().slice().reverse();
+  el.innerHTML='<div class="panel"><h3>'+qT('Quotations','عروض الأسعار')+' ('+list.length+')</h3>'
+    +'<p class="muted small" data-ph-keep-ar="1" dir="rtl">إرشاد: عرض السعر مش بيع. ما بيخصمش من المخزون، وما بيدخلش الخزنة أو الدرج، وما بيزودش دين على العميل، ومش بيتحسب في المبيعات أو تقفيل الشيفت واليوم. لما العميل يوافق، حوّله لفاتورة بيع بزرار واحد وساعتها بس يتخصم المخزون وتدخل الفلوس.</p>'
+    +(list.length?list.map(function(q){
+      return '<div class="hist-row"><span><strong>'+qT('Quotation ','عرض سعر رقم ')+q.no+'</strong> — '
+        +keepAr(q.customerName)+' '+quoteStatusBadge(q)
+        +'<br><span class="small muted">'+dateLabel(q.date)+'، '+timeLabel(q.date)
+        +' — '+q.lines.length+' '+qT('items','صنف')
+        +(q.createdBy?' — '+qT('by ','بواسطة ')+keepAr(q.createdBy):'')
+        +'<br>'+q.lines.map(function(l){return keepAr(l.name)+' × '+fmt(l.qty)}).join('، ')
+        +'</span></span>'
+        +'<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
+        +'<span class="money">'+money(q.total,q.country)+'</span>'
+        +'<button class="btn small primary" data-quote="open" data-id="'+q.id+'">'+qT('Open','فتح')+'</button>'
+        +'<button class="btn small" data-quote="print" data-id="'+q.id+'">'+qT('Print A4','طباعة A4')+'</button>'
+        +(q.status!=='converted'
+          ?'<button class="btn small good" data-quote="convert" data-id="'+q.id+'">'+qT('Convert to invoice','تحويل لفاتورة')+'</button>':'')
+        +'</span></div>';
+    }).join('')
+    :'<p class="muted">'+qT('No quotations yet. Build the items on the sales screen, then press “Save as quotation”.',
+        'لسه مفيش عروض أسعار. جهّز الأصناف في شاشة البيع ودوس «حفظ كعرض سعر».')+'</p>')
+    +'</div>';
+}
+window.daftarakQuotesRender=function(v){
+  if(!v||v==='quotes')renderQuotes();
+};
+function quoteWhatsAppText(q){
+  var lines=['أهلًا '+q.customerName+'،',
+    '*عرض سعر من '+S().shop.name+'*',
+    'عرض سعر رقم '+q.no+' — '+dateLabel(q.date)+'، '+timeLabel(q.date),''];
+  q.lines.forEach(function(l){
+    lines.push('• '+l.name+' × '+fmt(l.qty)+(l.unit?' '+l.unit:'')
+      +' = '+money(l.qty*l.price-(l.discount||0),q.country));
+  });
+  lines.push('','المجموع: '+money(q.subtotal,q.country));
+  if(q.discount)lines.push('الخصم: − '+money(q.discount,q.country));
+  if(q.taxAmount)lines.push('ضريبة القيمة المضافة '+Math.round((q.taxRate||0)*100)+'%: '+money(q.taxAmount,q.country));
+  if(q.deliveryFee)lines.push('الدليفري: '+money(q.deliveryFee,q.country));
+  lines.push('*الإجمالي: '+money(q.total,q.country)+'*','',
+    'ده عرض سعر بس، مش فاتورة بيع.');
+  if(S().shop.phone)lines.push('للاستفسار: '+S().shop.phone);
+  lines.push('','شكرًا لتعاملك معنا');
+  return lines.join('\n');
+}
+function quoteWhatsAppURL(q){
+  var intl=normalizePhone(q.customerPhone||'');
+  if(!intl)return '';
+  return 'https://wa.me/'+intl+'?text='+encodeURIComponent(quoteWhatsAppText(q));
+}
+function quoteA4HTML(q){
+  var s=S();
+  var accent=s.shop.trade==='butcher'?'#b91c1c':(s.shop.trade==='pharmacy'?'#0f766e':'#14663c');
+  var dark=s.shop.trade==='butcher'?'#7f1d1d':'#0d3b24';
+  var country=countryInfo(q.country||s.shop.country);
+  var serial=String(q.no).padStart(6,'0');
+  var rows=q.lines.map(function(l,idx){
+    return '<tr><td>'+(idx+1)+'</td><td style="text-align:right">'+esc(l.name)+'</td>'
+      +'<td>'+fmt(l.qty)+' '+esc(l.unit||'')+'</td><td>'+money(l.price,q.country)+'</td>'
+      +'<td><strong>'+money(l.qty*l.price-(l.discount||0),q.country)+'</strong></td></tr>';
+  }).join('');
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    +'<title>عرض سعر رقم '+serial+' — '+esc(s.shop.name)+'</title><style>'
+    +'@page{size:A4;margin:14mm}*{box-sizing:border-box}'
+    +'body{font-family:Tahoma,Arial,sans-serif;color:#14181d;margin:0;background:#fff;font-size:14px;line-height:1.6}'
+    +'.sheet{width:100%;max-width:182mm;margin:0 auto}'
+    +'.head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:3px solid '+accent+';padding-bottom:14px}'
+    +'.shop{display:flex;gap:14px;align-items:center}.shop h1{margin:0;font-size:26px;color:'+dark+'}'
+    +'.muted{color:#5b6b7a}.title{text-align:center;margin:18px 0 6px}.title h2{margin:0;font-size:26px;color:'+dark+'}'
+    +'.meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:12px 0}'
+    +'.box{border:1px solid #d8dee6;border-radius:10px;padding:12px 14px;flex:1;min-width:240px}'
+    +'table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #d8dee6;padding:9px 8px;text-align:center}'
+    +'th{background:'+accent+';color:#fff}.sums{width:340px;max-width:100%;margin-inline-start:auto}'
+    +'.sum-row{display:flex;justify-content:space-between;padding:7px 2px;font-weight:700}'
+    +'.sum-row.total{font-size:19px;font-weight:900;border-top:2px solid '+accent+';margin-top:6px;padding-top:10px}'
+    +'.note{border:1.5px dashed '+accent+';border-radius:10px;padding:12px 14px;margin-top:20px;font-weight:800;text-align:center}'
+    +'.foot{text-align:center;color:#5b6b7a;margin-top:22px;border-top:1px solid #d8dee6;padding-top:10px}'
+    +'@media print{body{margin:0}.sheet{max-width:none}}'
+    +'</style></head><body><div class="sheet">'
+    +'<div class="head"><div class="shop">'+shopLogoHTML()+'<div><h1>'+esc(s.shop.name)+'</h1>'
+    +(s.shop.owner?'<div>صاحب المحل: '+esc(s.shop.owner)+'</div>':'')
+    +(s.shop.address?'<div class="muted">'+esc(s.shop.address)+'</div>':'')
+    +(s.shop.phone?'<div class="muted">تليفون: '+esc(s.shop.phone)+'</div>':'')
+    +'<div class="muted">'+esc(country.name)+' — العملة: '+esc(country.currency)+'</div></div></div>'
+    +'<div style="text-align:left"><strong>رقم عرض السعر: '+serial+'</strong>'
+    +'<div class="muted">'+dateLabel(q.date)+' — '+timeLabel(q.date)+'</div>'
+    +(q.invoiceType==='tax'&&q.shopTaxNumber?'<div><strong>الرقم الضريبي للمحل: '+esc(q.shopTaxNumber)+'</strong></div>':'')
+    +'</div></div>'
+    +'<div class="title"><h2>عرض سعر</h2></div>'
+    +'<div class="meta"><div class="box"><strong>العميل:</strong> '+esc(q.customerName)
+    +(q.customerPhone?'<br>تليفون: '+esc(q.customerPhone):'')
+    +(q.customerTaxNumber?'<br>الرقم الضريبي للعميل: '+esc(q.customerTaxNumber):'')
+    +'</div><div class="box"><strong>حالة العرض:</strong> '
+    +(q.status==='converted'?'اتحول لفاتورة بيع رقم '+(q.convertedInvoiceNo||''):'مفتوح — لسه ما اتباعش')
+    +(q.note?'<br><strong>ملحوظة:</strong> '+esc(q.note):'')
+    +'</div></div>'
+    +'<table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'
+    +rows+'</tbody></table>'
+    +'<div class="sums">'
+    +'<div class="sum-row"><span>المجموع قبل الخصم والضريبة</span><span>'+money(q.subtotal,q.country)+'</span></div>'
+    +(q.discount?'<div class="sum-row"><span>الخصم</span><span>− '+money(q.discount,q.country)+'</span></div>':'')
+    +(q.taxAmount?'<div class="sum-row"><span>المبلغ الخاضع للضريبة</span><span>'+money(q.taxableTotal,q.country)+'</span></div>'
+      +'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((q.taxRate||country.taxRate)*100)+'%</span><span>'+money(q.taxAmount,q.country)+'</span></div>':'')
+    +(q.deliveryFee?'<div class="sum-row"><span>الدليفري</span><span>'+money(q.deliveryFee,q.country)+'</span></div>':'')
+    +'<div class="sum-row total"><span>الإجمالي'+(q.taxAmount?' شامل الضريبة':'')+'</span><span>'+money(q.total,q.country)+'</span></div>'
+    +'</div>'
+    +'<div class="note">ده عرض سعر بس، مش فاتورة بيع — ومش بيخصم من المخزون ولا بيسجل دين على العميل.</div>'
+    +'<div class="foot">شكرًا لتعاملكم معنا — دفترك، حسابات محلك من غير دفتر</div>'
+    +'</div></body></html>';
+}
+function printQuote(q){
+  printPreview('عرض سعر رقم '+String(q.no).padStart(6,'0'),
+    quoteA4HTML(q),'quote-'+String(q.no).padStart(6,'0')+'.pdf');
+}
+function openQuote(id){
+  var q=quoteById(id);if(!q)return;
+  var wa=quoteWhatsAppURL(q);
+  openModal(qT('Quotation ','عرض سعر رقم ')+q.no,
+    '<div class="hist-row"><span><strong>'+keepAr(q.customerName)+'</strong> '+quoteStatusBadge(q)
+    +'<br><span class="small muted">'+dateLabel(q.date)+'، '+timeLabel(q.date)
+    +(q.createdBy?' — '+qT('by ','بواسطة ')+keepAr(q.createdBy):'')+'</span></span>'
+    +'<span class="money">'+money(q.total,q.country)+'</span></div>'
+    +q.lines.map(function(l){
+      return '<div class="hist-row"><span>'+keepAr(l.name)
+        +'<br><span class="small muted">'+fmt(l.qty)+' '+esc(l.unit||'')
+        +' × '+money(l.price,q.country)+'</span></span>'
+        +'<span class="money">'+money(l.qty*l.price-(l.discount||0),q.country)+'</span></div>';
+    }).join('')
+    +'<div class="sum-row"><span>'+qT('Subtotal','المجموع')+'</span><span>'+money(q.subtotal,q.country)+'</span></div>'
+    +(q.discount?'<div class="sum-row"><span>'+qT('Discount','الخصم')+'</span><span>− '+money(q.discount,q.country)+'</span></div>':'')
+    +(q.taxAmount?'<div class="sum-row"><span>'+qT('VAT ','ضريبة القيمة المضافة ')+Math.round((q.taxRate||0)*100)+'%</span><span>'+money(q.taxAmount,q.country)+'</span></div>':'')
+    +(q.deliveryFee?'<div class="sum-row"><span>'+qT('Delivery','الدليفري')+'</span><span>'+money(q.deliveryFee,q.country)+'</span></div>':'')
+    +'<div class="sum-row total"><span>'+qT('Total','الإجمالي')+'</span><span>'+money(q.total,q.country)+'</span></div>'
+    +(q.note?'<p class="muted small">'+keepAr(q.note)+'</p>':'')
+    +'<p class="muted small" data-ph-keep-ar="1" dir="rtl">ده عرض سعر بس، مش فاتورة بيع. المخزون والخزنة ودين العميل ما اتغيروش.</p>'
+    +'<div class="modal-actions">'
+    +(wa?'<a class="btn wa" href="'+esc(wa)+'" target="_blank" rel="noopener">'
+      +qT('Send quotation on WhatsApp','إرسال العرض واتساب للعميل')+'</a>':'')
+    +'<button class="btn primary" data-quote="print" data-id="'+q.id+'">'+qT('Preview & print A4','معاينة وطباعة A4')+'</button>'
+    +'<button class="btn" data-quote="download" data-id="'+q.id+'">'+qT('Download quotation','تنزيل العرض')+'</button>'
+    +(q.status!=='converted'
+      ?'<button class="btn" data-quote="edit" data-id="'+q.id+'">'+qT('Edit','تعديل')+'</button>'
+       +'<button class="btn good" data-quote="convert" data-id="'+q.id+'">'+qT('Convert to invoice','تحويل لفاتورة بيع')+'</button>':'')
+    +'<button class="btn danger" data-quote="delete" data-id="'+q.id+'">'+qT('Delete','حذف')+'</button>'
+    +'<button class="btn primary" data-action="close-modal">'+qT('Close','إغلاق')+'</button>'
+    +'</div>',true);
+}
+function openQuoteEdit(id){
+  var q=quoteById(id);if(!q||q.status==='converted')return;
+  if(!quoteCan(q.pharmacy)){noQuotePerm();return}
+  openModal(qT('Edit quotation ','تعديل عرض سعر رقم ')+q.no,
+    '<div class="grid2">'
+    +'<div class="field"><label class="f">'+qT('Customer name','اسم العميل')+'</label>'
+    +'<input type="text" id="q-edit-name" value="'+esc(q.customerName)+'"></div>'
+    +'<div class="field"><label class="f">'+qT('Customer phone (WhatsApp)','رقم تليفون العميل (واتساب)')+'</label>'
+    +'<input type="tel" id="q-edit-phone" value="'+esc(q.customerPhone||'')+'"></div></div>'
+    +q.lines.map(function(l,idx){
+      return '<div class="hist-row" data-q-row="'+idx+'"><span>'+keepAr(l.name)
+        +'<br><span class="small muted">'+esc(l.unit||'')+'</span></span>'
+        +'<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+        +'<label class="small muted">'+qT('Qty','الكمية')
+        +' <input type="number" min="0" step="any" value="'+l.qty+'" data-q-qty="'+idx+'" style="width:84px;min-height:40px"></label>'
+        +'<label class="small muted">'+qT('Price','السعر')
+        +' <input type="number" min="0" step="any" value="'+l.price+'" data-q-price="'+idx+'" style="width:104px;min-height:40px"></label>'
+        +'<button class="btn small danger" data-quote="edit-del-line" data-idx="'+idx+'">'+qT('Remove','شيل')+'</button>'
+        +'</span></div>';
+    }).join('')
+    +(q.pharmacy
+      ?'<div class="grid2"><div class="field"><label class="f">'+qT('Invoice discount %','خصم الفاتورة %')+'</label>'
+       +'<input type="number" min="0" max="100" step="any" id="q-edit-discount-pct" value="'+(q.discountPct||0)+'"></div>'
+       +'<div class="field"><label class="f">'+qT('Delivery fee','رسوم الدليفري')+'</label>'
+       +'<input type="number" min="0" step="any" id="q-edit-delivery" value="'+(q.deliveryFee||0)+'"></div></div>'
+      :'<div class="field"><label class="f">'+qT('Discount','الخصم')+' ('+currencyName(q.country)+')</label>'
+       +'<input type="number" min="0" step="any" id="q-edit-discount" value="'+(q.discount||0)+'"></div>')
+    +'<div class="field"><label class="f">'+qT('Note','ملحوظة')+'</label>'
+    +'<input type="text" id="q-edit-note" value="'+esc(q.note||'')+'"></div>'
+    +'<div class="modal-actions">'
+    +'<button class="btn primary" data-quote="edit-save" data-id="'+q.id+'">'+qT('Save quotation','حفظ العرض')+'</button>'
+    +'<button class="btn" data-quote="open" data-id="'+q.id+'">'+qT('Back','رجوع')+'</button>'
+    +'</div>',true);
+}
+function saveQuoteEdit(id){
+  var q=quoteById(id);if(!q||q.status==='converted')return;
+  var name=($('q-edit-name').value||'').trim();
+  if(!name){toast(qT('Write the customer name','اكتب اسم العميل'));return}
+  var phone=($('q-edit-phone').value||'').trim();
+  if(phone&&!normalizePhone(phone)){toast('رقم التليفون مش مظبوط، أو سيبه فاضي');return}
+  var lines=[];
+  q.lines.forEach(function(l,idx){
+    var row=document.querySelector('[data-q-row="'+idx+'"]');
+    if(!row||row.dataset.removed)return;
+    var qty=num((document.querySelector('[data-q-qty="'+idx+'"]')||{}).value);
+    var price=num((document.querySelector('[data-q-price="'+idx+'"]')||{}).value);
+    if(qty>0)lines.push(Object.assign({},l,{qty:r2(qty),price:r2(price)}));
+  });
+  if(!lines.length){toast(qT('The quotation needs at least one item','العرض محتاج صنف واحد على الأقل'));return}
+  q.customerName=name;q.customerPhone=phone;
+  q.note=($('q-edit-note').value||'').trim();
+  q.lines=lines;
+  if(q.pharmacy){
+    q.discountPct=Math.min(100,Math.max(0,num($('q-edit-discount-pct').value)));
+    q.deliveryFee=Math.max(0,num($('q-edit-delivery').value));
+  }else{
+    q.discount=Math.max(0,num($('q-edit-discount').value));
+  }
+  q.updatedAt=nowISO();
+  quoteTotals(q);
+  markDirty();renderQuotes();
+  toast(qT('Quotation saved: ','اتحفظ عرض سعر رقم ')+q.no+' — '+money(q.total,q.country));
+  openQuote(q.id);
+}
+function deleteQuote(id){
+  var q=quoteById(id);if(!q)return;
+  if(!quoteCan(q.pharmacy)){noQuotePerm();return}
+  openConfirm(qT('Delete quotation ','حذف عرض سعر رقم ')+q.no+'؟'
+    +(q.status==='converted'
+      ?qT(' The invoice it became will not be affected.',' الفاتورة اللي اتحول لها مش هتتأثر.'):''),
+    qT('Yes, delete','أيوه، حذف'),function(){
+      var s=S();s.quotes=s.quotes.filter(function(x){return x.id!==id});
+      markDirty();closeModal();renderQuotes();
+      toast(qT('Quotation deleted','اتحذف عرض السعر'));
+    });
+}
+function watchConversion(q,beforeIds){
+  var tries=0;
+  var timer=setInterval(function(){
+    tries++;
+    var inv=(S().invoices||[]).filter(function(i){
+      return !beforeIds[i.id]&&i.status!=='cancelled';
+    }).filter(function(i){
+      return q.lines.every(function(l){
+        return (i.lines||[]).some(function(x){
+          return x.itemId===l.itemId&&Math.abs((+x.qty||0)-(+l.qty||0))<0.001;
+        });
+      });
+    })[0];
+    if(inv){
+      clearInterval(timer);
+      q.status='converted';q.convertedInvoiceId=inv.id;
+      q.convertedInvoiceNo=inv.no;q.updatedAt=nowISO();
+      inv.quoteId=q.id;inv.quoteNo=q.no;
+      markDirty();renderQuotes();
+      toast(qT('Quotation ','عرض سعر رقم ')+q.no
+        +qT(' became invoice ',' بقى فاتورة بيع رقم ')+inv.no);
+    }else if(tries>750){
+      clearInterval(timer);
+    }
+  },400);
+}
+function convertQuote(id,paid){
+  var q=quoteById(id);if(!q||q.status==='converted')return false;
+  if(!quoteCan(q.pharmacy)){noQuotePerm();return false}
+  var missing=q.lines.filter(function(l){return !itemById(l.itemId)});
+  if(missing.length){
+    toast(qT('Some items were deleted from stock: ','في أصناف اتحذفت من المخزون: ')
+      +missing.map(function(l){return l.name}).join('، '));
+    return false;
+  }
+  paid=Math.max(0,Math.min(r2(paid),q.total));
+  var remaining=r2(q.total-paid);
+  var nameEl=$('q-convert-name');
+  var customerName=nameEl?(nameEl.value||'').trim():q.customerName;
+  if(remaining>0&&(!customerName||customerName==='عميل نقدي'||customerName==='Cash customer')){
+    toast(qT('There is a credit remainder, write the customer name first',
+            'في باقي آجل، اكتب اسم العميل عشان يتسجل عليه'));
+    if(nameEl)nameEl.focus();
+    return false;
+  }
+  if(customerName)q.customerName=customerName;
+  var beforeIds={};
+  (S().invoices||[]).forEach(function(i){beforeIds[i.id]=1});
+  closeModal();
+  if(q.pharmacy){
+    var lines=q.lines.map(function(l){
+      return{itemId:l.itemId,name:l.name,unit:l.phUnit||'box',qty:l.qty,
+             price:l.price,smallUnitName:l.smallUnitName||'',
+             discountPct:l.discountPct||0,
+             discount:r2(l.qty*l.price*(l.discountPct||0)/100)};
+    });
+    window.daftarak218.setPhCartForQuote(lines,{
+      discountPct:q.discountPct||0,deliveryFee:q.deliveryFee||0,
+      deliveryAddress:q.deliveryAddress||'',deliveryPhone:q.deliveryPhone||''});
+    showView('ph-pos');
+    var sel=$('ph-customer');
+    if(sel){
+      if(q.customerId&&customerById(q.customerId)){sel.value=q.customerId}
+      else if(customerName&&customerName!=='عميل نقدي'){
+        sel.value='__new';
+        $('ph-new-customer-wrap').style.display='block';
+        $('ph-new-customer').value=customerName;
+      }
+    }
+    if($('ph-note'))$('ph-note').value=q.note||'';
+    if($('ph-paid'))$('ph-paid').value=paid;
+    watchConversion(q,beforeIds);
+    window.daftarak218.savePhSale(paid>=q.total?'cash':'credit');
+  }else{
+    cart=q.lines.map(function(l){
+      return{itemId:l.itemId,name:l.name,qty:l.qty,price:l.price};
+    });
+    showView('pos');
+    renderCartCustomer();
+    var csel=$('cart-customer');
+    if(q.customerId&&customerById(q.customerId)){csel.value=q.customerId}
+    else if(customerName&&customerName!=='عميل نقدي'){
+      csel.value='__new';$('cart-new-customer').value=customerName;
+    }else csel.value='';
+    $('new-customer-wrap').style.display=csel.value==='__new'?'block':'none';
+    $('cart-customer-phone').value=q.customerPhone||'';
+    cartPhoneDirty=true;
+    $('cart-discount').value=q.discount||'';
+    $('cart-paid').value=paid;
+    renderCart();updateWaUI();
+    watchConversion(q,beforeIds);
+    saveInvoice(false);
+  }
+  return true;
+}
+function openConvertQuote(id){
+  var q=quoteById(id);if(!q||q.status==='converted')return;
+  if(!quoteCan(q.pharmacy)){noQuotePerm();return}
+  openModal(qT('Convert quotation ','تحويل عرض سعر رقم ')+q.no+qT(' to an invoice',' لفاتورة بيع'),
+    '<p class="muted" data-ph-keep-ar="1" dir="rtl">أول ما تحوّل، هيتخصم المخزون وتدخل الفلوس الخزنة أو تتسجل آجل على العميل، زي أي فاتورة بيع بالظبط.</p>'
+    +'<div class="hist-row"><span><strong>'+keepAr(q.customerName)+'</strong>'
+    +'<br><span class="small muted">'+q.lines.map(function(l){
+        return keepAr(l.name)+' × '+fmt(l.qty)}).join('، ')+'</span></span>'
+    +'<span class="money">'+money(q.total,q.country)+'</span></div>'
+    +'<div class="field"><label class="f">'+qT('Customer name (needed for credit)','اسم العميل (لازم لو في آجل)')+'</label>'
+    +'<input type="text" id="q-convert-name" value="'
+    +esc(q.customerName==='عميل نقدي'||q.customerName==='Cash customer'?'':q.customerName)+'"></div>'
+    +'<div class="field"><label class="f">'+qT('Paid now','العميل دفع كام دلوقتي؟')+' ('+currencyName(q.country)+')</label>'
+    +'<input type="number" min="0" step="any" id="q-convert-paid" value="'+q.total+'"></div>'
+    +'<div class="modal-actions">'
+    +'<button class="btn good" data-quote="convert-cash" data-id="'+q.id+'">'+qT('Convert — full cash','تحويل كاش كامل')+'</button>'
+    +'<button class="btn primary" data-quote="convert-credit" data-id="'+q.id+'">'+qT('Convert — full credit','تحويل آجل كامل')+'</button>'
+    +'<button class="btn" data-quote="convert-paid" data-id="'+q.id+'">'+qT('Convert with paid amount','تحويل بالمدفوع المكتوب')+'</button>'
+    +'<button class="btn" data-quote="open" data-id="'+q.id+'">'+qT('Back','رجوع')+'</button>'
+    +'</div>',true);
+}
+document.addEventListener('click',function(ev){
+  var btn=ev.target.closest&&ev.target.closest('[data-quote],[data-action="save-quote"]');
+  if(!btn)return;
+  if(btn.dataset.action==='save-quote'){createFromCart();return}
+  var a=btn.dataset.quote,id=btn.dataset.id,q=id?quoteById(id):null;
+  if(a==='save-ph')createFromPharmacy();
+  else if(a==='open')openQuote(id);
+  else if(a==='edit')openQuoteEdit(id);
+  else if(a==='edit-save')saveQuoteEdit(id);
+  else if(a==='edit-del-line'){
+    var row=document.querySelector('[data-q-row="'+btn.dataset.idx+'"]');
+    if(row){row.dataset.removed='1';row.style.display='none'}
+  }
+  else if(a==='delete')deleteQuote(id);
+  else if(a==='print'&&q)printQuote(q);
+  else if(a==='download'&&q){
+    downloadFile('quote-'+String(q.no).padStart(6,'0')+'-A4.html',
+      quoteA4HTML(q),'text/html;charset=utf-8');
+    toast(qT('Quotation A4 downloaded','اتنزّل عرض السعر A4. افتحه واطبعه أو ابعته للعميل'));
+  }
+  else if(a==='convert')openConvertQuote(id);
+  else if(a==='convert-cash'&&q)convertQuote(id,q.total);
+  else if(a==='convert-credit')convertQuote(id,0);
+  else if(a==='convert-paid')convertQuote(id,num(($('q-convert-paid')||{}).value));
+});
+window.daftarakQuotes={
+  list:ensureQuotes,byId:quoteById,render:renderQuotes,
+  createFromCart:createFromCart,createFromPharmacy:createFromPharmacy,
+  open:openQuote,edit:openQuoteEdit,convert:convertQuote,
+  openConvert:openConvertQuote,quoteA4HTML:quoteA4HTML,
+  whatsAppText:quoteWhatsAppText,totals:quoteTotals,can:quoteCan
+};
+if(document.readyState==='loading')
+  document.addEventListener('DOMContentLoaded',renderQuotes);
+else renderQuotes();
 })();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
