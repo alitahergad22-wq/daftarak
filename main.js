@@ -60,3 +60,19 @@ ipcMain.handle('daftarak:save-pdf', async (event, html, filename) => {
     if (tmpDir) { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) {} }
   }
 });
+
+ipcMain.handle('daftarak:save-file', async (event, content, filename) => {
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showSaveDialog(parent, {
+    title: 'حفظ نسخة احتياطية خارجية',
+    defaultPath: String(filename || 'daftarak-backup.json').replace(/[^\w.\- ]/g, '_'),
+    filters: [{ name: 'JSON', extensions: ['json'] }]
+  });
+  if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+  try {
+    fs.writeFileSync(result.filePath, String(content || ''), 'utf8');
+    return { ok: true, path: result.filePath };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || e) };
+  }
+});
