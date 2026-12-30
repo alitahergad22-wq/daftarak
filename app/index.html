@@ -4685,6 +4685,51 @@ function findByDrugBarcode(code){
  return s.items.filter(function(it){return ensurePh(it).drugBarcode&&normalizeDigits(it.ph.drugBarcode)===d})[0]
   ||itemByCodeOrBarcode(d);
 }
+/* بحث الصيدلية الموحّد: خانة واحدة للاسم والمادة الفعالة بالتقريب
+   (عربي وإنجليزي) وللباركود ورقم الصنف بالظبط. ولو كتب اسم براند
+   مش في مخزونه (زي banadol) بنجيب مادته الفعالة من قاعدة الأدوية
+   ونطلّع أصناف المخزون اللي بنفس المادة. */
+function phSearchExtra(it){
+ var p=ensurePh(it),parts=(p.actives||[]).slice();
+ (p.actives||[]).forEach(function(a){
+  var en=AR_ACTIVE_TO_EN[a]||activeBase(a);
+  if(en&&parts.indexOf(en)<0)parts.push(en);
+ });
+ return parts.join(' ');
+}
+function phBrandActiveSets(q){
+ q=String(q||'').trim();
+ if(q.length<3||/^\d+$/.test(normalizeDigits(q)))return[];
+ var qw=normalizeSearchText(q).split(' ')[0];
+ if(!qw||qw.length<3)return[];
+ var sets=[];
+ try{
+  catalogSearch(q).slice(0,8).forEach(function(dr){
+   var firstEn=normalizeSearchText(dr.name||'').split(' ')[0];
+   var firstAr=normalizeSearchText(dr.nameAr||'').split(' ')[0];
+   if(fuzzyWordScore(qw,firstEn)<50&&fuzzyWordScore(qw,firstAr)<50)return;
+   var set=(dr.actives||[]).map(function(x){return activeBase(x[0])}).filter(Boolean);
+   if(set.length)sets.push(set);
+  });
+ }catch(e){}
+ return sets;
+}
+function phItemScore(it,q,brandSets){
+ var sc=itemSearchScore(it,q,phSearchExtra(it));
+ if(brandSets&&brandSets.length){
+  var mine=(ensurePh(it).actives||[]).map(function(a){return activeBase(a)}).filter(Boolean);
+  if(mine.length)brandSets.forEach(function(set,idx){
+   var inter=set.filter(function(x){return mine.indexOf(x)>=0}).length;
+   if(!inter)return;
+   /* نفس التركيبة بالظبط أعلى، والتركيبة الأبسط (مادة واحدة) قبل المركبة */
+   var cand=(inter===set.length&&inter===mine.length)?720-(set.length-1)*40
+     :(inter===set.length?620-(mine.length-set.length)*20:560);
+   cand-=idx*5;
+   if(cand>sc)sc=cand;
+  });
+ }
+ return sc;
+}
 function saveAll(){markDirty();renderAll()}
 function card(title,body){return '<div class="panel" style="margin-bottom:16px"><h3>'+title+'</h3>'+body+'</div>'}
 function statCards(list){
@@ -4701,6 +4746,8 @@ var PH_I18N=[
 ['بيع بالباركود أو البحث','Sell by barcode or search'],
 ['مرّر باركود الدواء هنا أو اكتبه ودوس Enter','Scan the drug barcode here or type it and press Enter'],
 ['ابحث بالاسم أو المادة الفعالة أو الباركود','Search by name, active ingredient or barcode'],
+['ابحث بالاسم أو المادة الفعالة أو مرّر الباركود أو رقم الصنف','Search by name or active ingredient, or scan the barcode / item code'],
+['ابحث بالاسم أو المادة الفعالة أو الباركود أو رقم الصنف','Search by name, active ingredient, barcode or item code'],
 ['ابحث بالاسم أو المادة الفعالة','Search by name or active ingredient'],
 ['الموجود:','In stock:'],['أقرب صلاحية:','Nearest expiry:'],['أقرب صلاحية','Nearest expiry'],
 ['صلاحية منتهية','Expired'],['العلبة','Box'],['الشريط','Strip'],['+ علبة','+ Box'],['+ شريط','+ Strip'],
@@ -5083,18 +5130,18 @@ function renderPos(){
  var q=phPosQuery.trim();
  var cats=['الكل'].concat(s.categories||[]);
  if(cats.indexOf(phPosCat)<0)phPosCat='الكل';
- var list=s.items.filter(function(it){
-  return (phPosCat==='الكل'||it.cat===phPosCat)
-   &&(!q||itemSearchScore(it,q,(ensurePh(it).actives||[]).join(' '))>=0);
- });
- if(q)list=list.slice().sort(function(a,b){
-  return itemSearchScore(b,q,(ensurePh(b).actives||[]).join(' '))
-        -itemSearchScore(a,q,(ensurePh(a).actives||[]).join(' '))});
+ var brandSets=q?phBrandActiveSets(q):[];
+ var list=s.items.filter(function(it){return phPosCat==='الكل'||it.cat===phPosCat});
+ if(q){
+  list=list.map(function(it){return{it:it,sc:phItemScore(it,q,brandSets)}})
+   .filter(function(x){return x.sc>=0})
+   .sort(function(a,b){return b.sc-a.sc})
+   .map(function(x){return x.it});
+ }
  list=list.slice(0,60);
  var t=phCartTotals();
  var html='<div class="ph-pos-search">'
-  +'<input id="ph-barcode" type="text" inputmode="numeric" placeholder="مرّر باركود الدواء هنا أو اكتبه ودوس Enter">'
-  +'<input id="ph-pos-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة" value="'+esc(phPosQuery)+'"></div>'
+  +'<input id="ph-pos-search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو المادة الفعالة أو مرّر الباركود أو رقم الصنف" value="'+esc(phPosQuery)+'"></div>'
   +'<div class="chips-row">'+cats.map(function(c){
      return '<button class="chip'+(c===phPosCat?' on':'')+'" data-ph="pos-cat" data-cat="'+esc(c)+'">'+esc(c)+'</button>';
    }).join('')+'</div>'
@@ -5141,19 +5188,19 @@ function renderPos(){
   +'<button class="btn" data-ph="shortage-quick" style="width:100%;margin-top:10px">صنف خلص؟ سجّله في نواقص الشيفت</button>'
   +'</div></div>';
  el.innerHTML=html;
- var bc=document.getElementById('ph-barcode');
- bc.addEventListener('keydown',function(ev){
-  if(ev.key!=='Enter')return;ev.preventDefault();
-  var it=findByDrugBarcode(bc.value);
-  if(!it){toast('الباركود ده مش متسجل. ضيف الصنف من «مخزون وصلاحيات» وحط باركوده');return}
-  addToPhCart(it.id,'box');toast('اتضافت علبة '+it.name);
- });
  var search=document.getElementById('ph-pos-search');
  search.addEventListener('input',function(){phPosQuery=search.value;renderPos();var n=document.getElementById('ph-pos-search');n.focus();n.setSelectionRange(n.value.length,n.value.length)});
+ search.addEventListener('keydown',function(ev){
+  if(ev.key!=='Enter')return;ev.preventDefault();
+  var v=search.value.trim();if(!v)return;
+  var it=findByDrugBarcode(v);
+  if(it){phPosQuery='';addToPhCart(it.id,'box');toast('اتضافت علبة '+it.name);return}
+  if(/^\d+$/.test(normalizeDigits(v)))toast('الباركود ده مش متسجل. ضيف الصنف من «مخزون وصلاحيات» وحط باركوده');
+ });
  document.getElementById('ph-customer').addEventListener('change',function(){
   document.getElementById('ph-new-customer-wrap').style.display=this.value==='__new'?'block':'none';
  });
- setTimeout(function(){var b=document.getElementById('ph-barcode');if(b&&document.getElementById('view-ph-pos').classList.contains('on'))b.focus()},60);
+ setTimeout(function(){var b=document.getElementById('ph-pos-search');if(b&&document.getElementById('view-ph-pos').classList.contains('on')&&document.activeElement!==b)b.focus()},60);
 }
 function addToPhCart(id,unit){
  var it=itemById(id);if(!it)return;
@@ -5237,12 +5284,15 @@ function renderStock(){
  var exp=expiringItems(90);
  var meds=s.items.filter(function(it){return !ensurePh(it).isAccessory});
  var q=phStockQuery.trim();
+ var brandSets=q?phBrandActiveSets(q):[];
  var list=meds.filter(function(it){
-   if(phSectionFilter!=='all'&&ensurePh(it).section!==phSectionFilter)return false;
-   return !q||itemSearchScore(it,q,ensurePh(it).actives.join(' '))>=0});
- if(q)list=list.slice().sort(function(a,b){
-   return itemSearchScore(b,q,ensurePh(b).actives.join(' '))
-         -itemSearchScore(a,q,ensurePh(a).actives.join(' '))});
+   return phSectionFilter==='all'||ensurePh(it).section===phSectionFilter});
+ if(q){
+  list=list.map(function(it){return{it:it,sc:phItemScore(it,q,brandSets)}})
+   .filter(function(x){return x.sc>=0})
+   .sort(function(a,b){return b.sc-a.sc})
+   .map(function(x){return x.it});
+ }
  var listTotal=list.length;list=list.slice(0,100);
  var dbResults=catalogSearch(phDbQuery);
  el.innerHTML=statCards([
@@ -5271,7 +5321,7 @@ function renderStock(){
    +'<select id="ph-section-filter" style="min-height:44px;padding:6px 10px;border-radius:10px">'
    +'<option value="all"'+(phSectionFilter==='all'?' selected':'')+'>'+phT('All sections','كل التصنيفات')+'</option>'
    +Object.keys(PH_SECTIONS).map(function(a){return '<option value="'+a+'"'+(phSectionFilter===a?' selected':'')+'>'+esc(secLabel(a))+'</option>'}).join('')+'</select>'
-   +'<input id="ph-stock-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو الباركود" value="'+esc(phStockQuery)+'" style="flex:1;min-width:220px"></div>'
+   +'<input id="ph-stock-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو الباركود أو رقم الصنف" value="'+esc(phStockQuery)+'" style="flex:1;min-width:220px"></div>'
    +(list.length?list.map(function(it){
       return itemRowHTML(it,'<button class="btn small primary" data-ph="receive-item" data-id="'+it.id+'">استلام كمية</button>'
        +'<button class="btn small" data-ph="edit-item" data-id="'+it.id+'">تعديل</button>'
@@ -5724,7 +5774,7 @@ function renderAlt(){
   if(q){
    var stockCand=s.items.filter(function(it){
      return !ensurePh(it).isAccessory
-      &&itemSearchScore(it,q,ensurePh(it).actives.join(' '))>=0;
+      &&phItemScore(it,q,[])>=0;
     }).sort(function(a,b){
      return itemSearchScore(b,q,ensurePh(b).actives.join(' '))
            -itemSearchScore(a,q,ensurePh(a).actives.join(' '));
@@ -6000,7 +6050,7 @@ function openShortageForm(){
  var s=S();
  openModal('تسجيل ناقص في الشيفت',
   '<form id="ph-shortage-form"><div class="field"><label class="f">الصنف اللي خلص</label>'
-  +'<input id="phs-search" type="search" placeholder="ابحث بالاسم أو مرّر الباركود" style="margin-bottom:8px">'
+  +'<input id="phs-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو مرّر الباركود أو رقم الصنف" style="margin-bottom:8px">'
   +'<select id="phs-item" size="6" style="width:100%">'
   +s.items.map(function(it){return '<option value="'+it.id+'">'+esc(it.name)+' — الموجود '+stockText(it)+'</option>'}).join('')
   +'</select></div>'
@@ -6012,8 +6062,12 @@ function openShortageForm(){
  search.addEventListener('input',function(){
   var q=search.value.trim();
   var byBarcode=findByDrugBarcode(q);
-  var list=s.items.filter(function(it){return !q||itemMatchesQuery(it,q)});
-  if(q)list=list.slice().sort(function(a,b){return itemSearchScore(b,q)-itemSearchScore(a,q)}).slice(0,50);
+  var brandSets=q?phBrandActiveSets(q):[];
+  var list=s.items.slice();
+  if(q)list=list.map(function(it){return{it:it,sc:phItemScore(it,q,brandSets)}})
+   .filter(function(x){return x.sc>=0})
+   .sort(function(a,b){return b.sc-a.sc})
+   .map(function(x){return x.it}).slice(0,50);
   sel.innerHTML=list.map(function(it){return '<option value="'+it.id+'">'+esc(it.name)+' — الموجود '+stockText(it)+'</option>'}).join('');
   if(byBarcode)sel.value=byBarcode.id;
  });
