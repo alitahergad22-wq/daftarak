@@ -285,6 +285,43 @@
   .ph-batch-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.92rem}
   .ph-pay .cash{background:#0d9488;border-color:#0d9488;color:#fff}
   body.mode-dark .ph-pay .cash{background:#14b8a6;border-color:#14b8a6;color:#04211c}
+  /* ===== 2.1.5: سكرول واضح وارتفاع محدود للتصنيفات والقوائم الطويلة ===== */
+  .chips-row{max-height:98px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  #cats-editor{max-height:196px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  .pos-grid,.ph-pos-grid{max-height:max(260px,calc(100vh - 356px));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px}
+  #items-list{max-height:max(280px,calc(100vh - 316px));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  #customers-list,#suppliers-list{max-height:max(280px,calc(100vh - 306px));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  #invoices-list{max-height:540px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  .scroll-list{max-height:max(280px,calc(100vh - 380px));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+  .modal-card{max-height:calc(100vh - 52px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .chips-row,#cats-editor,.pos-grid,.ph-pos-grid,#items-list,#customers-list,#suppliers-list,#invoices-list,.scroll-list,.modal-card,.cat-picker-list{scrollbar-width:thin;scrollbar-color:var(--muted) var(--panel2)}
+  .chips-row::-webkit-scrollbar,#cats-editor::-webkit-scrollbar,.pos-grid::-webkit-scrollbar,.ph-pos-grid::-webkit-scrollbar,#items-list::-webkit-scrollbar,#customers-list::-webkit-scrollbar,#suppliers-list::-webkit-scrollbar,#invoices-list::-webkit-scrollbar,.scroll-list::-webkit-scrollbar,.modal-card::-webkit-scrollbar,.cat-picker-list::-webkit-scrollbar{width:11px}
+  .chips-row::-webkit-scrollbar-thumb,#cats-editor::-webkit-scrollbar-thumb,.pos-grid::-webkit-scrollbar-thumb,.ph-pos-grid::-webkit-scrollbar-thumb,#items-list::-webkit-scrollbar-thumb,#customers-list::-webkit-scrollbar-thumb,#suppliers-list::-webkit-scrollbar-thumb,#invoices-list::-webkit-scrollbar-thumb,.scroll-list::-webkit-scrollbar-thumb,.modal-card::-webkit-scrollbar-thumb,.cat-picker-list::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px;border:2px solid var(--panel)}
+  .chips-row::-webkit-scrollbar-track,#cats-editor::-webkit-scrollbar-track,.pos-grid::-webkit-scrollbar-track,.ph-pos-grid::-webkit-scrollbar-track,#items-list::-webkit-scrollbar-track,#customers-list::-webkit-scrollbar-track,#suppliers-list::-webkit-scrollbar-track,#invoices-list::-webkit-scrollbar-track,.scroll-list::-webkit-scrollbar-track,.modal-card::-webkit-scrollbar-track,.cat-picker-list::-webkit-scrollbar-track{background:var(--panel2);border-radius:999px}
+  /* قائمة اختيار القسم: ارتفاع محدود وسكرول واضح وعرض يكفي الأسماء الطويلة */
+  .cat-picker{position:relative;min-width:240px}
+  .toolbar .cat-picker{width:270px;max-width:100%;flex:none}
+  .cat-picker-btn{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);font-size:1.05rem;font-weight:700;text-align:right;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cat-picker-btn .cat-picker-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat-picker-btn .cat-picker-arrow{flex:none;color:var(--muted);font-weight:900}
+  .cat-picker-btn:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .cat-picker-list{position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:70;max-height:264px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+  .cat-picker-list[hidden]{display:none}
+  .cat-picker-opt{display:block;width:100%;text-align:right;border:0;background:transparent;padding:11px 12px;border-radius:9px;font-weight:700;line-height:1.4;white-space:normal;word-break:break-word}
+  .cat-picker-opt:hover{background:var(--panel2)}
+  .cat-picker-opt.on{background:var(--accent-soft);color:var(--accent);font-weight:900}
+  /* ===== تصنيف الأصناف بنفسك: تحديد جماعي ونقل بين الأقسام ===== */
+  .classify-panel{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 14px}
+  .classify-panel .classify-note{flex:1 1 100%;font-weight:800;line-height:1.6}
+  .classify-panel .field{margin:0;min-width:220px;flex:1}
+  .classify-panel input[type="text"]{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);font-size:1.05rem;font-weight:700}
+  .classify-count{font-weight:900;white-space:nowrap;padding-bottom:13px}
+  .item-select{display:flex;align-items:center;justify-content:center;flex:none;width:42px;min-height:64px;cursor:pointer}
+  .item-select input,.classify-check input{width:24px;height:24px;accent-color:var(--accent);cursor:pointer}
+  .classify-list{max-height:min(52vh,520px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;display:grid;gap:8px;padding-inline-end:4px}
+  .classify-check{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:800}
+  .classify-check .grow{min-width:0}
+
 </style>
 </head>
 <body>
@@ -502,10 +539,11 @@
     <section class="view" id="view-items">
       <div class="toolbar">
         <div class="search"><input type="search" id="items-search" placeholder="دوّر بالاسم أو رقم الصنف أو امسح الباركود…"></div>
-        <select id="items-cat" style="width:auto;min-width:170px"></select>
+        <div class="cat-picker"><input type="hidden" id="items-cat" value=""><button type="button" class="cat-picker-btn" id="items-cat-btn" aria-haspopup="listbox" aria-expanded="false"><span class="cat-picker-label" id="items-cat-label">كل الأقسام</span><span class="cat-picker-arrow">▾</span></button><div class="cat-picker-list" id="items-cat-list" role="listbox" hidden></div></div>
         <button class="btn primary" data-action="add-item"><svg class="ic"><use href="#i-plus"/></svg> إضافة صنف</button>
       </div>
       <p class="muted" id="items-summary" style="margin:0 0 14px;font-weight:700"></p>
+      <div id="items-classify"></div>
       <div id="items-list"></div>
     </section>
 
@@ -765,6 +803,8 @@ var state=null, started=false, dirty=false;
 var cart=[], posCat="الكل", reportPeriod="today", setupTrade="electric", currentView="dashboard";
 var sendWhatsApp=true, cartPhoneDirty=false;
 var confirmCb=null;
+var selectedItemIds={}, classifyVisibleIds=[], classifyTargetCat="", classifyNewCat="";
+var movingItemId=null, addToCatName="", addToCatSelected={}, addToCatVisibleIds=[];
 
 function uid(){return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 /* رقم صنف متسلسل لكل عميل + باركود EAN-13 داخلي (بادئة 200) مبني على رقم الصنف */
@@ -1037,6 +1077,68 @@ function addSamples(s,trade){
   ensureItemCodes(s);
   return added;
 }
+
+/* ===== 2.1.5: أقسام العميل الحالية تتصلح عند الفتح؛ الاستيراد الجديد يروح «عام» والعميل يصنفه بنفسه ===== */
+function cleanCat(c){return String(c==null?"":c).trim().replace(/\s+/g," ")}
+function ensureCategories(s){
+  if(!s||typeof s!=="object")return s;
+  if(!Array.isArray(s.categories))s.categories=[];
+  var seen={},cats=[];
+  s.categories.forEach(function(c){c=cleanCat(c);if(c&&!seen[c]){seen[c]=1;cats.push(c)}});
+  (Array.isArray(s.items)?s.items:[]).forEach(function(it){
+    if(!it||typeof it!=="object")return;
+    it.cat=cleanCat(it.cat)||"عام";
+    if(!seen[it.cat]){seen[it.cat]=1;cats.push(it.cat)}
+  });
+  s.categories=cats;
+  return s;
+}
+window.daftarakEnsureCategories=ensureCategories;
+window.daftarakCleanCat=cleanCat;
+/* قائمة اختيار قسم بارتفاع محدود وسكرول واضح بدل قائمة النظام المقصوصة */
+function catPickerHTML(id,cats,selected,allLabel){
+  var label=selected||allLabel||(cats[0]||"عام");
+  return '<div class="cat-picker"><input type="hidden" id="'+id+'" value="'+esc(selected||"")+'">'
+    +'<button type="button" class="cat-picker-btn" id="'+id+'-btn" aria-haspopup="listbox" aria-expanded="false" title="'+esc(label)+'">'
+    +'<span class="cat-picker-label" id="'+id+'-label">'+esc(label)+'</span><span class="cat-picker-arrow">▾</span></button>'
+    +'<div class="cat-picker-list" id="'+id+'-list" role="listbox" hidden>'
+    +(allLabel?'<button type="button" class="cat-picker-opt'+(!selected?" on":"")+'" data-cat-value="">'+esc(allLabel)+'</button>':"")
+    +cats.map(function(c){return '<button type="button" class="cat-picker-opt'+(c===selected?" on":"")+'" data-cat-value="'+esc(c)+'">'+esc(c)+'</button>'}).join("")
+    +'</div></div>';
+}
+function wireCatPicker(id){
+  var input=$(id),btn=$(id+"-btn"),list=$(id+"-list"),label=$(id+"-label");
+  if(!input||!btn||!list||btn.dataset.wired)return;
+  btn.dataset.wired="1";
+  btn.addEventListener("click",function(ev){
+    ev.stopPropagation();
+    var open=list.hidden;
+    document.querySelectorAll(".cat-picker-list").forEach(function(l){l.hidden=true});
+    document.querySelectorAll(".cat-picker-btn").forEach(function(b){b.setAttribute("aria-expanded","false")});
+    list.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
+    if(open){var on=list.querySelector(".cat-picker-opt.on");if(on)on.scrollIntoView({block:"nearest"})}
+  });
+  list.addEventListener("click",function(ev){
+    var opt=ev.target.closest(".cat-picker-opt");if(!opt)return;
+    ev.stopPropagation();
+    input.value=opt.dataset.catValue||"";
+    if(label)label.textContent=opt.textContent;
+    btn.title=opt.textContent;
+    list.querySelectorAll(".cat-picker-opt").forEach(function(o){o.classList.toggle("on",o===opt)});
+    list.hidden=true;btn.setAttribute("aria-expanded","false");
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+    btn.focus();
+  });
+  list.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape"){list.hidden=true;btn.setAttribute("aria-expanded","false");btn.focus()}
+  });
+}
+window.daftarakCatPickerHTML=catPickerHTML;
+window.daftarakWireCatPicker=wireCatPicker;
+document.addEventListener("click",function(){
+  document.querySelectorAll(".cat-picker-list").forEach(function(l){l.hidden=true});
+  document.querySelectorAll(".cat-picker-btn").forEach(function(b){b.setAttribute("aria-expanded","false")});
+});
 function normalizeState(s){
   if(!s||typeof s!=="object"||!s.shop||!Array.isArray(s.items))return null;
   ["customers","suppliers","invoices","purchases","cashTx","ledger","categories"].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
@@ -1049,6 +1151,7 @@ function normalizeState(s){
   if(s.shop.address==null)s.shop.address="";
   if(s.shop.themeMode!=="dark"&&s.shop.themeMode!=="light")s.shop.themeMode="light";
   if(!s.categories.length)s.categories=TRADES[s.shop.trade].cats.slice();
+  ensureCategories(s);
   s.customers.forEach(function(c){if(c.phone==null)c.phone="";if(c.taxNumber==null)c.taxNumber=""});
   s.suppliers.forEach(function(x){if(x.phone==null)x.phone=""});
   ensureItemCodes(s);
@@ -1174,6 +1277,7 @@ function renderDashboard(){
 
 /* ================= POS ================= */
 function renderPos(){
+  ensureCategories(state);
   var cats=["الكل"].concat(state.categories);
   if(cats.indexOf(posCat)<0)posCat="الكل";
   $("pos-cats").innerHTML=cats.map(function(c){
@@ -1327,21 +1431,126 @@ function saveInvoice(force){
   openReceipt(inv.id,true,waOpened);
 }
 
+
+/* ===== تصنيف الأصناف بنفسك ===== */
+function selectedItemCount(){return Object.keys(selectedItemIds).filter(function(id){return selectedItemIds[id]}).length}
+function pruneSelectedItems(){
+  var valid={};state.items.forEach(function(i){valid[i.id]=1});
+  Object.keys(selectedItemIds).forEach(function(id){if(!valid[id])delete selectedItemIds[id]});
+}
+function updateClassifyCount(){
+  var n=selectedItemCount(),el=$("classify-count"),btn=$("classify-move-btn");
+  if(el)el.textContent=n?("المحدد: "+n+" صنف"):"لسه ما حددتش أصناف";
+  if(btn)btn.disabled=!n;
+}
+function renderClassifyPanel(currentCat){
+  var box=$("items-classify");if(!box)return;
+  pruneSelectedItems();
+  if(!state.categories.length)state.categories=["عام"];
+  if(classifyTargetCat&&state.categories.indexOf(classifyTargetCat)<0)classifyTargetCat="";
+  var generalCount=state.items.filter(function(i){return i.cat==="عام"}).length;
+  var note=currentCat==="عام"
+    ?"الأصناف المستوردة بتنزل هنا في «عام». حدّد اللي عاوزه، وانقله للقسم اللي يناسب شغلك أو اعمل قسم جديد."
+    :(currentCat
+      ?"انت في قسم «"+esc(currentCat)+"». تقدر تضيف له أصناف من أقسام تانية، أو تحدّد أصناف منه وتنقلها لقسم تاني."
+      :"حدّد صنف أو أكتر وانقلهم للقسم اللي يناسب شغلك. الأصناف المستوردة الجديدة هتلاقيها في «عام»"+(generalCount?(" ("+generalCount+" صنف)"):"")+".");
+  box.innerHTML='<div class="classify-panel">'
+    +'<div class="classify-note">'+note+'</div>'
+    +'<button type="button" class="btn small" data-action="classify-select-visible">تحديد الظاهر</button>'
+    +'<button type="button" class="btn small ghost" data-action="classify-clear">إلغاء التحديد</button>'
+    +'<div class="classify-count" id="classify-count"></div>'
+    +'<div class="field"><label class="f">انقل المحدد إلى قسم</label>'+catPickerHTML("classify-target",state.categories,classifyTargetCat,"اختر قسم")+'</div>'
+    +'<div class="field"><label class="f" for="classify-new-cat">أو قسم جديد</label><input type="text" id="classify-new-cat" value="'+esc(classifyNewCat)+'" placeholder="اكتب اسم القسم الجديد"></div>'
+    +'<button type="button" class="btn primary" id="classify-move-btn" data-action="classify-move-selected">نقل المحدد</button>'
+    +(currentCat?'<button type="button" class="btn" data-action="classify-add-to-cat" data-cat="'+esc(currentCat)+'">ضيف أصناف لقسم «'+esc(currentCat)+'»</button>':"")
+    +'</div>';
+  wireCatPicker("classify-target");
+  updateClassifyCount();
+}
+function moveItemsToCategory(ids,targetCat){
+  targetCat=cleanCat(targetCat)||"عام";
+  if(state.categories.indexOf(targetCat)<0)state.categories.push(targetCat);
+  var wanted={},moved=0;
+  (ids||[]).forEach(function(id){wanted[id]=1});
+  state.items.forEach(function(i){
+    if(wanted[i.id]&&i.cat!==targetCat){i.cat=targetCat;moved++}
+    if(wanted[i.id])delete selectedItemIds[i.id];
+  });
+  return moved;
+}
+function openMoveItemForm(id){
+  var it=itemById(id);if(!it)return;
+  movingItemId=id;ensureCategories(state);
+  var cats=state.categories.slice();if(cats.indexOf(it.cat)<0)cats.push(it.cat);
+  openModal("نقل صنف لقسم",
+    '<form id="move-item-form"><p style="font-size:1.08rem;margin-top:0">«<strong>'+esc(it.name)+'</strong>» موجود دلوقتي في قسم «'+esc(it.cat)+'». اختر القسم اللي عاوزه:</p>'
+    +'<div class="grid2"><div class="field"><label class="f">القسم</label>'+catPickerHTML("move-cat",cats,it.cat)+'</div>'
+    +field("أو قسم جديد (اختياري)","move-new-cat","","text",'placeholder="اكتب قسم جديد"')+'</div>'
+    +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
+    +'<button type="submit" class="btn primary">نقل الصنف</button></div></form>');
+  wireCatPicker("move-cat");
+}
+function renderAddToCategoryList(){
+  var listEl=$("addcat-list");if(!listEl)return;
+  var q=($("addcat-search")?$("addcat-search").value:"").trim();
+  var list=state.items.filter(function(i){return i.cat!==addToCatName&&itemMatchesQuery(i,q)});
+  if(q)list=list.slice().sort(function(a,b){return itemSearchScore(b,q)-itemSearchScore(a,q)});
+  addToCatVisibleIds=list.map(function(i){return i.id});
+  listEl.innerHTML=list.length?list.map(function(i){
+    return '<label class="classify-check"><input type="checkbox" data-addcat-item="'+esc(i.id)+'"'+(addToCatSelected[i.id]?" checked":"")+'>'
+      +'<span class="grow"><strong>'+esc(i.name)+'</strong><br><small class="muted">القسم الحالي: '+esc(i.cat)+' — الكمية: '+fmt(i.qty)+' '+esc(i.unit)+'</small></span></label>';
+  }).join(""):'<div class="empty">مفيش أصناف بره القسم ده مطابقة للبحث.</div>';
+  var n=Object.keys(addToCatSelected).filter(function(id){return addToCatSelected[id]}).length;
+  var count=$("addcat-count"),btn=$("addcat-confirm");
+  if(count)count.textContent=n?("المحدد: "+n+" صنف"):"لسه ما حددتش أصناف";
+  if(btn)btn.disabled=!n;
+}
+function updateAddToCategoryCount(){
+  var n=Object.keys(addToCatSelected).filter(function(id){return addToCatSelected[id]}).length;
+  var count=$("addcat-count"),btn=$("addcat-confirm");
+  if(count)count.textContent=n?("المحدد: "+n+" صنف"):"لسه ما حددتش أصناف";
+  if(btn)btn.disabled=!n;
+}
+function openAddItemsToCategory(cat){
+  addToCatName=cleanCat(cat);addToCatSelected={};
+  if(!addToCatName)return;
+  openModal("ضيف أصناف لقسم «"+addToCatName+"»",
+    '<p class="muted" style="margin-top:0;font-weight:700">حدّد الأصناف اللي عاوز تضيفها للقسم ده، حتى لو موجودة دلوقتي في «عام» أو أي قسم تاني.</p>'
+    +'<div class="field"><label class="f" for="addcat-search">دوّر على صنف</label><input type="search" id="addcat-search" placeholder="اكتب اسم الصنف أو رقم الصنف أو الباركود…"></div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0">'
+    +'<button type="button" class="btn small" data-action="classify-addcat-select-visible">تحديد الظاهر</button>'
+    +'<button type="button" class="btn small ghost" data-action="classify-addcat-clear">إلغاء التحديد</button>'
+    +'<strong id="addcat-count"></strong></div>'
+    +'<div class="classify-list" id="addcat-list"></div>'
+    +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
+    +'<button type="button" class="btn primary" id="addcat-confirm" data-action="classify-addcat-confirm">ضيف المحدد للقسم</button></div>',true);
+  renderAddToCategoryList();
+}
+
 /* ================= items ================= */
 function renderItems(){
+  ensureCategories(state);
   var sel=$("items-cat"),cur=sel.value;
-  sel.innerHTML='<option value="">كل الأقسام</option>'+state.categories.map(function(c){
-    return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join("");
-  if(cur)sel.value=cur;
+  if(cur&&state.categories.indexOf(cur)<0)cur="";
+  sel.value=cur;
+  var catList=$("items-cat-list"),catLabel=$("items-cat-label"),catBtn=$("items-cat-btn");
+  if(catList)catList.innerHTML='<button type="button" class="cat-picker-opt'+(!cur?" on":"")+'" data-cat-value="">كل الأقسام</button>'
+    +state.categories.map(function(c){
+      return '<button type="button" class="cat-picker-opt'+(c===cur?" on":"")+'" data-cat-value="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+  if(catLabel)catLabel.textContent=cur||"كل الأقسام";
+  if(catBtn)catBtn.title=cur||"كل الأقسام";
+  wireCatPicker("items-cat");
   var q=($("items-search").value||"").trim(),cat=sel.value;
   var value=r2(state.items.reduce(function(s,i){return s+i.qty*i.buy},0));
   $("items-summary").textContent=state.items.length+" صنف في المخزون — قيمة البضاعة بسعر الشراء: "+money(value)
     +(lowItems().length?" — "+lowItems().length+" صنف قرب يخلص":"");
   var list=state.items.filter(function(i){return(!cat||i.cat===cat)&&itemMatchesQuery(i,q)});
   if(q)list=list.slice().sort(function(a,b){return itemSearchScore(b,q)-itemSearchScore(a,q)});
+  classifyVisibleIds=list.map(function(i){return i.id});
+  renderClassifyPanel(cat);
   $("items-list").innerHTML=list.length?list.map(function(i){
     var margin=i.buy>0?Math.round((i.sell-i.buy)/i.buy*100):0;
-    return '<div class="row-card"><div class="grow"><div class="title">'+esc(i.name)+'</div>'
+    return '<div class="row-card"><label class="item-select" title="تحديد الصنف للنقل"><input type="checkbox" data-classify-item="'+esc(i.id)+'"'+(selectedItemIds[i.id]?" checked":"")+' aria-label="تحديد '+esc(i.name)+'"></label><div class="grow"><div class="title">'+esc(i.name)+'</div>'
       +'<span class="badge grey">رقم الصنف '+itemCodeLabel(i)+'</span> '
       +'<span class="badge grey">باركود '+esc(i.barcode||"")+'</span> '
       +'<span class="badge grey">'+esc(i.cat)+'</span> '
@@ -1350,6 +1559,7 @@ function renderItems(){
       +'<div class="row-actions">'
       +'<button class="btn small primary" data-action="price-item" data-id="'+i.id+'">سعر اليوم</button>'
       +'<button class="btn small" data-action="purchase-item" data-id="'+i.id+'">شراء كمية</button>'
+      +'<button class="btn small" data-action="classify-move-item" data-id="'+i.id+'">نقل لقسم</button>'
       +'<button class="btn small" data-action="edit-item" data-id="'+i.id+'"><svg class="ic"><use href="#i-edit"/></svg> تعديل</button>'
       +'<button class="btn small" data-action="delete-item" data-id="'+i.id+'" style="color:var(--bad)"><svg class="ic"><use href="#i-trash"/></svg> حذف</button>'
       +'</div></div>';
@@ -1526,6 +1736,7 @@ function cancelInvoice(id){
 
 /* ================= settings ================= */
 function renderSettings(){
+  ensureCategories(state);
   var _tm=$("set-theme-mode");if(_tm)_tm.value=themeMode();
   $("set-shop").value=state.shop.name||"";
   $("set-phone").value=state.shop.phone||"";
@@ -1574,12 +1785,15 @@ var editingItemId=null;
 function openItemForm(id){
   editingItemId=id||null;
   var it=id?itemById(id):null;
-  var catOpts=state.categories.map(function(c){
-    return '<option value="'+esc(c)+'"'+(it&&it.cat===c?" selected":"")+'>'+esc(c)+'</option>'}).join("");
+  ensureCategories(state);
+  var itemCats=state.categories.slice();
+  var curCat=it?cleanCat(it.cat):"";
+  if(curCat&&itemCats.indexOf(curCat)<0)itemCats.push(curCat);
+  if(!itemCats.length)itemCats=["عام"];
   openModal(it?"تعديل صنف":"إضافة صنف جديد",
     '<form id="item-form">'
     +field("اسم الصنف","f-name",it?it.name:"","text",'placeholder="مثال: سلك نحاس 1.5 مم" required')
-    +'<div class="grid2"><div class="field"><label class="f" for="f-cat">القسم</label><select id="f-cat">'+catOpts+'</select></div>'
+    +'<div class="grid2"><div class="field"><label class="f">القسم</label>'+catPickerHTML("f-cat",itemCats,curCat||itemCats[0])+'</div>'
     +field("أو قسم جديد (اختياري)","f-newcat","","text",'placeholder="اكتب قسم جديد"')+'</div>'
     +'<div class="grid2">'
     +field("الوحدة","f-unit",it?it.unit:"قطعة","text",'list="units-list"')
@@ -1590,6 +1804,7 @@ function openItemForm(id){
     +field("نبهني لما الكمية توصل لكام؟","f-min",it?it.min:5,"number",'min="0" step="any"')
     +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
     +'<button type="submit" class="btn primary">'+(it?"حفظ التعديل":"إضافة الصنف")+'</button></div></form>');
+  wireCatPicker("f-cat");
 }
 /* ---- customer / supplier form ---- */
 var editingPerson=null; /* {kind,id} */
@@ -2324,10 +2539,17 @@ function importBackupFile(file){
 
 /* ================= form handlers ================= */
 function handleSubmit(id){
-  if(id==="item-form"){
+  if(id==="move-item-form"){
+    var moveItem=itemById(movingItemId);if(!moveItem){closeModal();return}
+    var moveTarget=cleanCat($("move-new-cat").value||$("move-cat").value)||"عام";
+    var movedOne=moveItemsToCategory([moveItem.id],moveTarget);
+    movingItemId=null;markDirty();closeModal();renderAll();
+    toast(movedOne?("اتنقل «"+moveItem.name+"» لقسم «"+moveTarget+"»"):("«"+moveItem.name+"» موجود أصلًا في قسم «"+moveTarget+"»"));
+  }
+  else if(id==="item-form"){
     var name=$("f-name").value.trim();if(!name){toast("اكتب اسم الصنف");return}
     var newCat=$("f-newcat").value.trim();
-    var cat=newCat||$("f-cat").value||"عام";
+    var cat=cleanCat(newCat||$("f-cat").value)||"عام";
     if(state.categories.indexOf(cat)<0)state.categories.push(cat);
     var data={name:name,cat:cat,unit:$("f-unit").value.trim()||"قطعة",
       qty:r2(num($("f-qty").value)),buy:r2(num($("f-buy").value)),
@@ -2506,7 +2728,7 @@ function handleSubmit(id){
         +"، الضريبة "+Math.round(taxRate()*100)+"%");
   }
   else if(id==="cat-form"){
-    var c=$("new-cat").value.trim();if(!c)return;
+    var c=cleanCat($("new-cat").value);if(!c)return;
     if(state.categories.indexOf(c)>=0){toast("القسم ده موجود أصلًا");return}
     state.categories.push(c);$("new-cat").value="";
     markDirty();renderAll();renderSettings();
@@ -2570,6 +2792,42 @@ document.addEventListener("click",function(ev){
   else if(a==="pay-none"){$("cart-paid").value=0;renderCart()}
   else if(a==="toggle-whatsapp"){sendWhatsApp=!sendWhatsApp;updateWaUI()}
   else if(a==="save-invoice")saveInvoice(false);
+  else if(a==="classify-select-visible"){
+    classifyVisibleIds.forEach(function(itemId){selectedItemIds[itemId]=1});
+    document.querySelectorAll("[data-classify-item]").forEach(function(box){box.checked=true});
+    updateClassifyCount();
+  }
+  else if(a==="classify-clear"){
+    selectedItemIds={};
+    document.querySelectorAll("[data-classify-item]").forEach(function(box){box.checked=false});
+    updateClassifyCount();
+  }
+  else if(a==="classify-move-selected"){
+    var selectedIds=Object.keys(selectedItemIds).filter(function(itemId){return selectedItemIds[itemId]});
+    if(!selectedIds.length){toast("حدّد صنف واحد على الأقل الأول");return}
+    classifyNewCat=$("classify-new-cat")?$("classify-new-cat").value:"";
+    classifyTargetCat=$("classify-target")?$("classify-target").value:"";
+    if(!cleanCat(classifyNewCat)&&!cleanCat(classifyTargetCat)){toast("اختر القسم اللي هتنقل له أو اكتب قسم جديد");return}
+    var targetCat=cleanCat(classifyNewCat||classifyTargetCat)||"عام";
+    var movedCount=moveItemsToCategory(selectedIds,targetCat);
+    classifyTargetCat=targetCat;classifyNewCat="";
+    markDirty();renderAll();
+    toast(movedCount?("اتنقل "+movedCount+" صنف لقسم «"+targetCat+"»"):("الأصناف المحددة موجودة أصلًا في قسم «"+targetCat+"»"));
+  }
+  else if(a==="classify-add-to-cat")openAddItemsToCategory(btn.dataset.cat);
+  else if(a==="classify-addcat-select-visible"){
+    addToCatVisibleIds.forEach(function(itemId){addToCatSelected[itemId]=1});
+    renderAddToCategoryList();
+  }
+  else if(a==="classify-addcat-clear"){addToCatSelected={};renderAddToCategoryList()}
+  else if(a==="classify-addcat-confirm"){
+    var addIds=Object.keys(addToCatSelected).filter(function(itemId){return addToCatSelected[itemId]});
+    if(!addIds.length){toast("حدّد صنف واحد على الأقل الأول");return}
+    var addedCount=moveItemsToCategory(addIds,addToCatName);
+    addToCatSelected={};markDirty();closeModal();renderAll();
+    toast(addedCount?("اتضاف "+addedCount+" صنف لقسم «"+addToCatName+"»"):("الأصناف المحددة موجودة أصلًا في قسم «"+addToCatName+"»"));
+  }
+  else if(a==="classify-move-item")openMoveItemForm(id);
   else if(a==="add-item")openItemForm(null);
   else if(a==="edit-item")openItemForm(id);
   else if(a==="delete-item"){
@@ -2657,6 +2915,8 @@ document.addEventListener("input",function(ev){
   var t=ev.target;
   if(t.id==="pos-search")renderPos();
   else if(t.id==="items-search")renderItems();
+  else if(t.id==="classify-new-cat")classifyNewCat=t.value;
+  else if(t.id==="addcat-search")renderAddToCategoryList();
   else if(t.id==="customers-search")renderCustomers();
   else if(t.id==="suppliers-search")renderSuppliers();
   else if(t.id==="cart-discount"||t.id==="cart-paid")renderCart();
@@ -2701,6 +2961,15 @@ document.addEventListener("change",function(ev){
   }
   else if(t.id==="set-theme-mode"){setThemeMode(t.value);toast(t.value==="dark"?"المود بقى غامق":"المود بقى أبيض");}
   else if(t.id==="items-cat")renderItems();
+  else if(t.id==="classify-target")classifyTargetCat=t.value;
+  else if(t.hasAttribute&&t.hasAttribute("data-classify-item")){
+    if(t.checked)selectedItemIds[t.dataset.classifyItem]=1;else delete selectedItemIds[t.dataset.classifyItem];
+    updateClassifyCount();
+  }
+  else if(t.hasAttribute&&t.hasAttribute("data-addcat-item")){
+    if(t.checked)addToCatSelected[t.dataset.addcatItem]=1;else delete addToCatSelected[t.dataset.addcatItem];
+    updateAddToCategoryCount();
+  }
   else if(t.id==="stmt-month")renderStatementBody();
   else if(t.id==="setup-country"){applyCurrencyLabels()}
   else if(t.id==="import-file"){importBackupFile(t.files[0]);t.value=""}
@@ -2958,7 +3227,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function init(){
  var view=document.getElementById('view-items');if(!view||document.getElementById('imp-items'))return;
  var wrap=document.createElement('div');wrap.style.cssText='margin:12px 0;display:flex;gap:10px;flex-wrap:wrap';
- wrap.innerHTML='<button class="btn primary" id="imp-items">استيراد أصناف من ملف</button><input type="file" id="imp-file" accept=".json,.csv" hidden><span class="muted">ملف أصناف جاهز من علي طاهر، الأصناف تنزل في المخزون على طول</span>';
+ wrap.innerHTML='<button class="btn primary" id="imp-items">استيراد أصناف من ملف</button><input type="file" id="imp-file" accept=".json,.csv" hidden><span class="muted">ملف أصناف جاهز من علي طاهر، الأصناف الجديدة تنزل في قسم «عام» وانت تصنفها بنفسك</span>';
  view.insertBefore(wrap,view.children[1]||null);
  document.getElementById('imp-items').onclick=function(){document.getElementById('imp-file').click();};
  document.getElementById('imp-file').onchange=function(ev){
@@ -2976,13 +3245,14 @@ function init(){
     var added=0,updated=0;
     items.forEach(function(it){
      var name=String(it.name||it['الاسم']||'').trim();if(!name)return;
-     var rec={name:name,cat:String(it.cat||it['القسم']||'عام'),unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
+     var rec={name:name,cat:'عام',unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
      var ex=st.items.filter(function(x){return x.name===name})[0];
-     if(ex){Object.assign(ex,rec);updated++;}else{rec.id='i'+Date.now()+Math.random().toString(36).slice(2,7);st.items.push(rec);added++;}
+     if(ex){rec.cat=ex.cat||'عام';Object.assign(ex,rec);updated++;}else{rec.id='i'+Date.now()+Math.random().toString(36).slice(2,7);st.items.push(rec);added++;}
     });
+    if(window.daftarakEnsureCategories)window.daftarakEnsureCategories(st);
     if(window.daftarakEnsureItemCodes)window.daftarakEnsureItemCodes(st);
     localStorage.setItem('daftarak-state-v1',JSON.stringify(st));
-    alert('تم استيراد الأصناف: '+added+' صنف جديد و'+updated+' صنف اتحدث. البرنامج هيعيد التحميل.');
+    alert('تم استيراد الأصناف: '+added+' صنف جديد نزل في قسم «عام» عشان تصنفه بنفسك، و'+updated+' صنف اتحدث من غير ما يتغير قسمه. البرنامج هيعيد التحميل.');
     location.reload();
    }catch(e){alert('الملف ده مش ملف أصناف صالح. ابعته لعلي طاهر يجهزهولك.');}
   };
@@ -3041,16 +3311,17 @@ function render(){
     var st2=state();if(!st2){alert('اعمل إعداد المحل الأول.');return;}
     var total=0,added=0;
     items.forEach(function(it){var name=String(it.name||it['الاسم']||'').trim();if(!name)return;
-     var rec={name:name,cat:String(it.cat||it['القسم']||'عام'),unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
+     var rec={name:name,cat:'عام',unit:String(it.unit||it['الوحدة']||'قطعة'),buy:parseFloat(it.buy||it['سعر الشراء'])||0,sell:parseFloat(it.sell||it['سعر البيع'])||0,qty:parseFloat(it.qty||it['الكمية'])||0,min:parseFloat(it.min||it['حد التنبيه'])||0};
      total+=rec.buy*rec.qty;
      var ex=st2.items.filter(function(x){return x.name===name})[0];
      if(ex){ex.qty=(ex.qty||0)+rec.qty;ex.buy=rec.buy||ex.buy;ex.sell=rec.sell||ex.sell;}else{rec.id='i'+Date.now()+Math.random().toString(36).slice(2,7);st2.items.push(rec);added++;}
     });
     var exs=st2.suppliers.filter(function(x){return x.name===sup})[0];if(!exs){exs={id:'s'+Date.now(),name:sup,phone:'',balance:0};st2.suppliers.push(exs);}exs.balance=(exs.balance||0)+total;
+    if(window.daftarakEnsureCategories)window.daftarakEnsureCategories(st2);
     if(window.daftarakEnsureItemCodes)window.daftarakEnsureItemCodes(st2);
     localStorage.setItem('daftarak-state-v1',JSON.stringify(st2));
     d.push({supplier:sup,date:new Date().toISOString().slice(0,10),amount:Math.round(total),fileName:f.name,img:null});save(d);
-    alert('تم: '+added+' صنف جديد نزل المخزون، وإجمالي الفاتورة '+Math.round(total)+' '+(window.daftarakCurrencyName?window.daftarakCurrencyName():'جنيه')+' اتسجل على حساب '+sup+'. البرنامج هيعيد التحميل.');location.reload();
+    alert('تم: '+added+' صنف جديد نزل في قسم «عام» عشان تصنفه بنفسك، وإجمالي الفاتورة '+Math.round(total)+' '+(window.daftarakCurrencyName?window.daftarakCurrencyName():'جنيه')+' اتسجل على حساب '+sup+'. البرنامج هيعيد التحميل.');location.reload();
    }catch(e){alert('الملف ده مش ملف أصناف صالح. ابعته لعلي طاهر يجهزهولك.');}
   };
   r.readAsText(f);
@@ -3103,7 +3374,7 @@ function injectCSS(){
  '#v2-calc{position:fixed;bottom:130px;left:16px;z-index:99997;width:260px;background:var(--panel);color:var(--ink);border:2px solid #14663c;border-radius:16px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);display:none}'+
  '#v2-calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}#v2-calc button{padding:12px 0;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:800;cursor:pointer}'+
  '.role-worker .owner-only-panel,.role-worker #v2-settings,.role-worker [data-action="export-backup"],.role-worker #dft-sub-btn{display:none!important}'+
- '.worker-search-only #items-list .row-actions,.worker-search-only #items-summary,.worker-search-only .item-buy,.worker-search-only .item-margin,.worker-search-only #view-items .toolbar .btn{display:none!important}'+
+ '.worker-search-only #items-list .row-actions,.worker-search-only #items-summary,.worker-search-only #items-classify,.worker-search-only .item-select,.worker-search-only .item-buy,.worker-search-only .item-margin,.worker-search-only #view-items .toolbar .btn{display:none!important}'+
  '.worker-collect-only #view-customers .toolbar .btn,.worker-collect-only #customers-list .row-actions .btn:not([data-action="pay-customer"]){display:none!important}'+
  '.worker-no-returns #v2-returns,.worker-no-debts #v2-debts{display:none!important}'+
  '.role-worker [data-action="owner-deposit"]{display:none!important}'+
@@ -3345,7 +3616,7 @@ function protectPermissions(){
   else if(a==='pay-customer'||a==='transfer-customer')allowed=perms.collect||perms.customers;
   else if(['add-customer','edit-customer','delete-customer','history-customer','statement-customer','stmt-print'].indexOf(a)>=0)allowed=perms.customers;
   else if(a==='price-item')allowed=perms.inventory;
-  else if(['add-item','edit-item','delete-item'].indexOf(a)>=0)allowed=perms.inventory;
+  else if(['add-item','edit-item','delete-item','classify-select-visible','classify-clear','classify-move-selected','classify-add-to-cat','classify-addcat-select-visible','classify-addcat-clear','classify-addcat-confirm','classify-move-item'].indexOf(a)>=0)allowed=perms.inventory;
   else if(['add-supplier','edit-supplier','delete-supplier','pay-supplier','history-supplier'].indexOf(a)>=0)allowed=perms.suppliers;
   else if(a==='add-purchase'||a==='purchase-item')allowed=perms.suppliers||perms.purchaseOrders;
   else if(a==='cash-in'||a==='delete-cash')allowed=perms.cash;
@@ -3564,7 +3835,7 @@ function renderLabels(){
  var el=document.getElementById('v2-labels');if(!el)return;var s=st();if(!s)return;
  el.innerHTML='<h3>ملصقات أسعار وباركود</h3><p class="muted">اختار الأصناف واطبع ملصقاتها، أو اطبع آخر فاتورة A4 بالباركود وQR.</p>'
  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn primary" id="v2-print-labels">معاينة وطباعة الملصقات المختارة</button><button class="btn" id="v2-print-invoice">معاينة آخر فاتورة A4</button></div>'
- +(s.items||[]).map(function(i){return '<label style="display:block;padding:8px;border-bottom:1px solid var(--line)"><input type="checkbox" class="v2-label-check" value="'+i.id+'"> '+esc(i.name)+' — رقم الصنف '+String(i.code||'—').padStart(6,'0')+' — '+money(i.sell)+'</label>';}).join('');
+ +'<div class="scroll-list">'+(s.items||[]).map(function(i){return '<label style="display:block;padding:8px;border-bottom:1px solid var(--line)"><input type="checkbox" class="v2-label-check" value="'+i.id+'"> '+esc(i.name)+' — رقم الصنف '+String(i.code||'—').padStart(6,'0')+' — '+money(i.sell)+'</label>';}).join('')+'</div>';
  document.getElementById('v2-print-labels').onclick=function(){
   var ids=Array.from(el.querySelectorAll('.v2-label-check:checked')).map(function(x){return x.value});
   var items=(s.items||[]).filter(function(i){return ids.indexOf(i.id)>=0});if(!items.length){alert('اختار صنف واحد على الأقل');return;}
@@ -3595,7 +3866,7 @@ function applyPurchaseOrder(s,supplierName,lines,paid,note,createdBy){
   var name=String(l.name||'').trim(),qty=parseFloat(l.qty)||0,buy=parseFloat(l.buy)||0,sell=parseFloat(l.sell)||0;
   if(!name||qty<=0)return;
   total=Math.round((total+qty*buy)*100)/100;
-  clean.push({name:name,qty:qty,buy:buy,sell:sell,cat:String(l.cat||'عام'),unit:String(l.unit||'قطعة')});
+  clean.push({name:name,qty:qty,buy:buy,sell:sell,cat:String(l.cat||'عام').trim().replace(/\s+/g,' ')||'عام',unit:String(l.unit||'قطعة')});
  });
  if(!clean.length)throw new Error('lines');
  paid=Math.max(0,Math.min(parseFloat(paid)||0,total));
@@ -3606,8 +3877,9 @@ function applyPurchaseOrder(s,supplierName,lines,paid,note,createdBy){
    item={id:'i'+Date.now()+Math.random().toString(36).slice(2,7),name:l.name,cat:l.cat,unit:l.unit,
     buy:l.buy,sell:l.sell||l.buy,qty:0,min:5};
    s.items.push(item);
-   if(s.categories&&s.categories.indexOf(l.cat)<0)s.categories.push(l.cat);
   }
+  if(!Array.isArray(s.categories))s.categories=[];
+  if(s.categories.indexOf(l.cat)<0)s.categories.push(l.cat);
   item.qty=Math.round(((+item.qty||0)+l.qty)*100)/100;
   if(l.buy>0)item.buy=l.buy;
   if(l.sell>0)item.sell=l.sell;
@@ -3644,7 +3916,7 @@ function parseOrderImport(text,fileName){
  }
  return items.map(function(it){
   return{name:String(it.name||it['الاسم']||'').trim(),
-   cat:String(it.cat||it['القسم']||'عام'),unit:String(it.unit||it['الوحدة']||'قطعة'),
+   cat:'عام',unit:String(it.unit||it['الوحدة']||'قطعة'),
    qty:parseFloat(it.qty||it['الكمية'])||0,
    buy:parseFloat(it.buy||it['سعر الشراء'])||0,
    sell:parseFloat(it.sell||it['سعر البيع'])||0};
@@ -3692,12 +3964,14 @@ function purchaseOrdersPanel(){
   return '<div class="po-line" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">'
    +'<label style="font-weight:800">صنف موجود<select class="po-item" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px">'
    +'<option value="">صنف جديد — اكتب اسمه</option>'
-   +items.map(function(i){return '<option value="'+esc(i.name)+'" data-buy="'+(i.buy||0)+'" data-sell="'+(i.sell||0)+'">'+esc(i.name)+' — موجود '+i.qty+' '+esc(i.unit)+'</option>'}).join('')
+   +items.map(function(i){return '<option value="'+esc(i.name)+'" data-buy="'+(i.buy||0)+'" data-sell="'+(i.sell||0)+'" data-cat="'+esc(i.cat||'عام')+'">'+esc(i.name)+' — موجود '+i.qty+' '+esc(i.unit)+'</option>'}).join('')
    +'</select></label>'
    +'<label style="font-weight:800">اسم الصنف الجديد<input class="po-name" type="text" placeholder="اسم الصنف" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
    +'<label style="font-weight:800">الكمية<input class="po-qty" type="number" min="0" step="any" placeholder="0" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
    +'<label style="font-weight:800">سعر شراء الوحدة<input class="po-buy" type="number" min="0" step="any" placeholder="0" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
    +'<label style="font-weight:800">سعر البيع (للصنف الجديد)<input class="po-sell" type="number" min="0" step="any" placeholder="0" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
+   +'<label style="font-weight:800">القسم<input class="po-cat" type="search" list="po-cats-list" placeholder="قسم الصنف" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
+   +'<datalist id="po-cats-list">'+((s&&s.categories)||[]).map(function(c){return '<option value="'+esc(c)+'"></option>'}).join('')+'</datalist>'
    +'<label style="font-weight:800">الوحدة<input class="po-unit" type="text" value="قطعة" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1.5px solid var(--line);border-radius:10px"></label>'
    +'<button type="button" class="btn small po-remove" style="align-self:end;color:var(--bad)">شيل الصنف</button></div>';
  }
@@ -3709,6 +3983,7 @@ function purchaseOrdersPanel(){
    var opt=this.options[this.selectedIndex];
    if(opt&&opt.dataset.buy)line.querySelector('.po-buy').value=opt.dataset.buy;
    if(opt&&opt.dataset.sell)line.querySelector('.po-sell').value=opt.dataset.sell;
+   if(opt&&opt.dataset.cat)line.querySelector('.po-cat').value=opt.dataset.cat;
   };
   line.querySelector('.po-remove').onclick=function(){
    if(document.querySelectorAll('.po-line').length>1)line.remove();
@@ -3721,7 +3996,7 @@ function purchaseOrdersPanel(){
     qty:parseFloat(line.querySelector('.po-qty').value)||0,
     buy:parseFloat(line.querySelector('.po-buy').value)||0,
     sell:parseFloat(line.querySelector('.po-sell').value)||0,
-    unit:line.querySelector('.po-unit').value.trim()||'قطعة',cat:'عام'};
+    unit:line.querySelector('.po-unit').value.trim()||'قطعة',cat:line.querySelector('.po-cat').value.trim()||'عام'};
   }).filter(function(l){return l.name&&l.qty>0});
  }
  function supplierName(){
@@ -3786,7 +4061,7 @@ function purchaseOrdersPanel(){
     var s=st();
     var result=applyPurchaseOrder(s,name,lines,0,'استيراد ملف طلبية: '+file.name,createdBy());
     saveSt(s);recordSupplierInvoice(name,result.total,0,file.name);
-    alert('تم استيراد الطلبية: '+result.lines.length+' صنف نزل المخزون، وإجمالي الفاتورة '
+    alert('تم استيراد الطلبية: '+result.lines.length+' صنف نزل المخزون، والجديد منه في قسم «عام» عشان تصنفه بنفسك، وإجمالي الفاتورة '
      +money(result.total)+' اتسجل على حساب '+name+'. البرنامج هيعيد التحميل.');
     location.reload();
    }catch(e){alert('الملف ده مش ملف طلبية صالح. ابعته لعلي طاهر يجهزهولك.');}
@@ -5134,7 +5409,7 @@ function phItemVisualHTML(it,p){
 function renderPos(){
  var el=document.getElementById('ph-pos-body');if(!el)return;
  if(!can('phSales')){el.innerHTML=noPerm();return}
- var s=S();phData();
+ var s=S();phData();if(window.daftarakEnsureCategories)window.daftarakEnsureCategories(s);
  var q=phPosQuery.trim();
  var cats=['الكل'].concat(s.categories||[]);
  if(cats.indexOf(phPosCat)<0)phPosCat='الكل';
@@ -5288,7 +5563,7 @@ function itemRowHTML(it,actions){
 function renderStock(){
  var el=document.getElementById('ph-stock-body');if(!el)return;
  if(!can('phStock')){el.innerHTML=noPerm();return}
- var s=S();phData();
+ var s=S();phData();if(window.daftarakEnsureCategories)window.daftarakEnsureCategories(s);
  var exp=expiringItems(90);
  var meds=s.items.filter(function(it){return !ensurePh(it).isAccessory});
  var q=phStockQuery.trim();
@@ -5317,24 +5592,24 @@ function renderStock(){
    '<p class="muted small">'+phT('Search '+(PHDB.drugs||[]).length+' known Egyptian drugs and '+(PHDB.actives||[]).length+' active ingredients with strengths, then add the drug to your stock. Prices and barcodes are entered by you from the pack — verify the strength on the pack.',
      'ابحث في '+(PHDB.drugs||[]).length+' دواء معروف في مصر و'+(PHDB.actives||[]).length+' مادة فعالة بتركيزاتها، وضيف الدواء لمخزونك. الأسعار والباركود تدخلها انت من العلبة، واتأكد من التركيز على العلبة.')+'</p>'
    +'<input id="ph-db-search" type="search" placeholder="'+phT('Search drug, active ingredient, form… e.g. Panadol, Sildenafil, syrup','ابحث باسم الدواء أو المادة الفعالة أو الشكل…')+'" value="'+esc(phDbQuery)+'" style="width:100%">'
-   +(phDbQuery.trim()?(dbResults.length?dbResults.map(function(dr){
+   +(phDbQuery.trim()?(dbResults.length?'<div class="scroll-list">'+dbResults.map(function(dr){
       var idx=(PHDB.drugs||[]).indexOf(dr);
       return '<div class="row-card"><div class="grow"><div class="title">'+esc(dr.name)+(phLang()==='ar'?' — '+esc(dr.nameAr):'')+'</div>'
        +'<div>'+phBadgesHTML(dr)+'</div>'
        +'<div class="small muted">'+esc(dr.actives.map(function(x){return x[0]+' '+x[1]}).join(' + '))+'</div></div>'
        +'<div class="row-actions"><button class="btn small primary" data-ph="db-add" data-idx="'+idx+'">'+phT('Add to stock','ضيف للمخزون')+'</button></div></div>';
-     }).join(''):'<p class="muted">'+phT('No drug found in the database. Add it manually with New item.','مفيش دواء مطابق في القاعدة. ضيفه يدويًا من صنف جديد.')+'</p>'):''))
+     }).join('')+'</div>':'<p class="muted">'+phT('No drug found in the database. Add it manually with New item.','مفيش دواء مطابق في القاعدة. ضيفه يدويًا من صنف جديد.')+'</p>'):''))
   +card('مخزون الأدوية',
    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn primary" data-ph="new-item">+ صنف جديد</button>'
    +'<select id="ph-section-filter" style="min-height:44px;padding:6px 10px;border-radius:10px">'
    +'<option value="all"'+(phSectionFilter==='all'?' selected':'')+'>'+phT('All sections','كل التصنيفات')+'</option>'
    +Object.keys(PH_SECTIONS).map(function(a){return '<option value="'+a+'"'+(phSectionFilter===a?' selected':'')+'>'+esc(secLabel(a))+'</option>'}).join('')+'</select>'
    +'<input id="ph-stock-search" type="search" placeholder="ابحث بالاسم أو المادة الفعالة أو الباركود أو رقم الصنف" value="'+esc(phStockQuery)+'" style="flex:1;min-width:220px"></div>'
-   +(list.length?list.map(function(it){
+   +(list.length?'<div class="scroll-list">'+list.map(function(it){
       return itemRowHTML(it,'<button class="btn small primary" data-ph="receive-item" data-id="'+it.id+'">استلام كمية</button>'
        +'<button class="btn small" data-ph="edit-item" data-id="'+it.id+'">تعديل</button>'
        +'<button class="btn small" data-ph="alt-of" data-id="'+it.id+'">بدائل</button>');
-     }).join('')+(listTotal>list.length?'<p class="muted small">'+phT('Showing the closest '+list.length+' of '+listTotal+' items — type more of the name to narrow it down.','بيعرض أقرب '+list.length+' من '+listTotal+' صنف — اكتب حروف أكتر من الاسم عشان تضيّق النتائج.')+'</p>':'')
+     }).join('')+'</div>'+(listTotal>list.length?'<p class="muted small">'+phT('Showing the closest '+list.length+' of '+listTotal+' items — type more of the name to narrow it down.','بيعرض أقرب '+list.length+' من '+listTotal+' صنف — اكتب حروف أكتر من الاسم عشان تضيّق النتائج.')+'</p>':'')
      :'<p class="muted">مفيش أصناف مطابقة. دوس «صنف جديد» وضيف أول دواء بباركوده ومادته الفعالة.</p>'));
  var search=document.getElementById('ph-stock-search');
  search.addEventListener('input',function(){phStockQuery=search.value;renderStock();var n=document.getElementById('ph-stock-search');n.focus();n.setSelectionRange(n.value.length,n.value.length)});
@@ -5347,11 +5622,12 @@ var editingPhItem=null, formActives=[];
 function activesFieldHTML(){
  var p=phData();
  return '<div class="field"><label class="f">المادة الفعالة (تقدر تضيف أكتر من مادة)</label>'
-  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="phf-active-select" style="flex:2;min-width:200px">'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="phf-active-select" type="search" list="phf-active-list" autocomplete="off" placeholder="ابحث عن المادة الفعالة واختارها…" style="flex:2;min-width:200px">'
+  +'<datalist id="phf-active-list">'
   +activeOptions().map(function(a){return '<option value="'+esc(a.value)+'">'+esc(a.label)+'</option>'}).join('')
   +p.actives.filter(function(a){return !activeOptions().some(function(o){return o.value===a})
       &&(phLang()==='ar'||ACTIVES_DEFAULT.indexOf(a)<0)})
-    .map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>'}).join('')+'</select>'
+    .map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>'}).join('')+'</datalist>'
   +'<button type="button" class="btn" id="phf-active-add">ضيف المادة</button></div>'
   +'<div id="phf-actives" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="phf-active-new" type="text" placeholder="مادة فعالة جديدة مش في القائمة" style="flex:2;min-width:200px">'
@@ -5374,7 +5650,11 @@ function openPhItemForm(id,isAccessory,prefill){
    audience:(prefill&&prefill.audience)||'adults',
    section:(prefill&&prefill.section)||'general'};
  formActives=(ph.actives||[]).slice();
- var cats=s.categories;
+ if(window.daftarakEnsureCategories)window.daftarakEnsureCategories(s);
+ var cats=(s.categories||[]).slice();
+ var curCat=it?String(it.cat||'').trim():'';
+ if(curCat&&cats.indexOf(curCat)<0)cats.push(curCat);
+ if(!cats.length)cats=['أدوية'];
  openModal(it?'تعديل صنف':'صنف جديد'+(isAccessory?' — إكسسوار':''),
   '<form id="ph-item-form">'
   +'<div class="field"><label class="f">اسم الصنف</label><input id="phf-name" type="text" required value="'+esc(it?it.name:((prefill&&prefill.name)||''))+'" placeholder="مثال: باراسيتامول 500 مجم"></div>'
@@ -5385,7 +5665,7 @@ function openPhItemForm(id,isAccessory,prefill){
   +'<div class="field"><label class="f">'+phT('Section','التصنيف')+'</label><select id="phf-section">'
   +Object.keys(PH_SECTIONS).map(function(a){return '<option value="'+a+'"'+(ph.section===a?' selected':'')+'>'+esc(secLabel(a))+'</option>'}).join('')+'</select></div>'
   +'<div class="grid2"><div class="field"><label class="f">باركود الدواء (اكتبه أو مرّره بالقارئ)</label><input id="phf-barcode" type="text" inputmode="numeric" value="'+esc(ph.drugBarcode||'')+'" placeholder="الباركود اللي جاي على العلبة"></div>'
-  +'<div class="field"><label class="f">القسم</label><select id="phf-cat">'+cats.map(function(c){return '<option value="'+esc(c)+'"'+(it&&it.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>'
+  +'<div class="field"><label class="f">القسم</label>'+(window.daftarakCatPickerHTML?window.daftarakCatPickerHTML('phf-cat',cats,curCat||cats[0]):'')+'</div></div>'
   +activesFieldHTML()
   +'<div class="grid2"><div class="field"><label class="f">عدد الشرايط في العلبة</label><input id="phf-strips" type="number" min="1" step="1" value="'+(ph.stripsPerBox||1)+'"></div>'
   +'<div class="field"><label class="f">حد التنبيه (علبة)</label><input id="phf-min" type="number" min="0" step="any" value="'+(it?it.min:2)+'"></div></div>'
@@ -5398,22 +5678,23 @@ function openPhItemForm(id,isAccessory,prefill){
   +'<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">إلغاء</button>'
   +'<button type="submit" class="btn primary">حفظ الصنف</button></div></form>',true);
  renderFormActives();
+ if(window.daftarakWireCatPicker)window.daftarakWireCatPicker('phf-cat');
  document.getElementById('phf-form').addEventListener('change',function(){
   if(this.value==='feminine_wash_liquid'||this.value==='feminine_wash_powder')
    document.getElementById('phf-audience').value='women';
  });
  document.getElementById('phf-active-add').onclick=function(){
-  var a=document.getElementById('phf-active-select').value;
+  var inp=document.getElementById('phf-active-select'),a=inp.value.trim();
   if(a&&formActives.indexOf(a)<0)formActives.push(a);
-  renderFormActives();
+  inp.value='';renderFormActives();
  };
  document.getElementById('phf-active-new-add').onclick=function(){
   var a=document.getElementById('phf-active-new').value.trim();if(!a)return;
   if(p.actives.indexOf(a)<0)p.actives.push(a);
   if(formActives.indexOf(a)<0)formActives.push(a);
   document.getElementById('phf-active-new').value='';
-  var sel=document.getElementById('phf-active-select');
-  sel.innerHTML=activeOptions().map(function(x){return '<option value="'+esc(x.value)+'">'+esc(x.label)+'</option>'}).join('')
+  var sel=document.getElementById('phf-active-select'),dl=document.getElementById('phf-active-list');
+  if(dl)dl.innerHTML=activeOptions().map(function(x){return '<option value="'+esc(x.value)+'">'+esc(x.label)+'</option>'}).join('')
    +p.actives.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
   sel.value=a;renderFormActives();markDirty();
  };
@@ -5421,7 +5702,7 @@ function openPhItemForm(id,isAccessory,prefill){
   ev.preventDefault();
   var name=document.getElementById('phf-name').value.trim();if(!name)return;
   var spb=Math.max(1,Math.round(num(document.getElementById('phf-strips').value))||1);
-  var data={name:name,cat:document.getElementById('phf-cat').value,buy:num(document.getElementById('phf-buy').value),
+  var data={name:name,cat:String(document.getElementById('phf-cat').value||'أدوية').trim()||'أدوية',buy:num(document.getElementById('phf-buy').value),
    sell:num(document.getElementById('phf-sell').value),min:num(document.getElementById('phf-min').value)};
   var target=it;
   if(!target){
@@ -5876,11 +6157,11 @@ function renderAcc(){
  var list=s.items.filter(function(it){return ensurePh(it).isAccessory});
  el.innerHTML=card('إكسسوارات الصيدلية',
   '<div style="margin-bottom:12px"><button class="btn primary" data-ph="new-accessory">+ إكسسوار جديد</button></div>'
-  +(list.length?list.map(function(it){
+  +(list.length?'<div class="scroll-list">'+list.map(function(it){
      return itemRowHTML(it,'<button class="btn small primary" data-ph="alt-sell" data-id="'+it.id+'">بيع</button>'
       +'<button class="btn small" data-ph="receive-item" data-id="'+it.id+'">استلام كمية</button>'
       +'<button class="btn small" data-ph="edit-item" data-id="'+it.id+'">تعديل</button>');
-    }).join(''):'<p class="muted">لسه مفيش إكسسوارات. ضيف الشاش والقطن والكحول ومستلزمات العناية هنا، منفصلة عن الأدوية.</p>'));
+    }).join('')+'</div>':'<p class="muted">لسه مفيش إكسسوارات. ضيف الشاش والقطن والكحول ومستلزمات العناية هنا، منفصلة عن الأدوية.</p>'));
 }
 
 /* ---------- الطلبية اليومية + نواقص الشيفت ---------- */
