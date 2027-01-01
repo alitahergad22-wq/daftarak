@@ -946,7 +946,7 @@ var TRADES = {
     ]}
 };
 var VIEW_TITLES={dashboard:"الرئيسية",pos:"فاتورة بيع",items:"المخزون والأصناف",customers:"العملاء والآجل",
-  suppliers:"الموردين وشراء البضاعة",cash:"الخزنة",reports:"الفواتير والتقارير",settings:"الإعدادات",quotes:"عروض الأسعار","ph-pos":"بيع","ph-stock":"المخزون","ph-alt":"بدائل بنفس المادة الفعالة","ph-order":"الطلبية اليومية","ph-acc":"إكسسوارات الصيدلية","ph-shifts":"شيفتات وحضور","ph-salary":"رواتب الصيدلية","ph-reports":"تقارير الصيدلية"};
+  suppliers:"الموردين وشراء البضاعة",stocktake:"الجرد",cash:"الخزنة",reports:"الفواتير والتقارير",settings:"الإعدادات",quotes:"عروض الأسعار","ph-pos":"بيع","ph-stock":"المخزون","ph-alt":"بدائل بنفس المادة الفعالة","ph-order":"الطلبية اليومية","ph-acc":"إكسسوارات الصيدلية","ph-shifts":"شيفتات وحضور","ph-salary":"رواتب الصيدلية","ph-reports":"تقارير الصيدلية"};
 
 /* ================= state ================= */
 var state=null, started=false, dirty=false;
@@ -1163,6 +1163,38 @@ function nowISO(){return new Date().toISOString()}
 function dateLabel(iso){var d=new Date(iso);return d.toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"})}
 function timeLabel(iso){return new Date(iso).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit"})}
 function isToday(iso){return new Date(iso).toDateString()===new Date().toDateString()}
+/* كروت «النهارده» بتعد من آخر تقفيل (يوم أو شيفت)، فبعد التقفيل تتصفر
+   والشيفت الجديد يبدأ من صفر وكل عامل أرقامه لوحده، حتى لو لسه نفس التاريخ.
+   التقارير بتفضل بتاريخ اليوم كامل (isToday) عشان أرقام قبل التقفيل ما تضيعش. */
+function periodStartInfo(s){
+  s=s||state;
+  var now=new Date();
+  var c=(s&&s.closing&&typeof s.closing==="object")?s.closing:null;
+  var closeHour=(c&&c.closeHour!=null&&c.closeHour>=0&&c.closeHour<=23)?+c.closeHour:0;
+  var start=new Date(now.getFullYear(),now.getMonth(),now.getDate(),closeHour,0,0,0);
+  if(now<start)start.setDate(start.getDate()-1);
+  var end=new Date(start.getTime()+864e5);
+  var exclusive=false,lastClose=null;
+  if(c){
+    ["dayClosings","shiftClosings"].forEach(function(k){
+      var list=c[k]||[];
+      if(list.length&&list[list.length-1].date){
+        var d=new Date(list[list.length-1].date);
+        if(!isNaN(d)&&(!lastClose||d>lastClose))lastClose=d;
+      }
+    });
+  }
+  if(lastClose&&lastClose>start&&lastClose<end){start=lastClose;exclusive=true;}
+  return {start:start,end:end,exclusive:exclusive};
+}
+function inCurrentPeriod(iso,s){
+  var d=new Date(iso);
+  if(isNaN(d))return false;
+  var info=periodStartInfo(s);
+  return (info.exclusive?d>info.start:d>=info.start)&&d<info.end;
+}
+window.daftarakPeriodStartInfo=periodStartInfo;
+window.daftarakInCurrentPeriod=inCurrentPeriod;
 function isThisMonth(iso){var d=new Date(iso),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
 function itemById(id){return state.items.filter(function(i){return i.id===id})[0]}
 function customerById(id){return state.customers.filter(function(c){return c.id===id})[0]}
@@ -1543,7 +1575,7 @@ function lowListHTML(limit){
   }).join("");
 }
 function renderDashboard(){
-  var today=validInvoices().filter(function(i){return isToday(i.date)});
+  var today=validInvoices().filter(function(i){return inCurrentPeriod(i.date)});
   var sales=r2(today.reduce(function(s,i){return s+i.total},0));
   var cashToday=r2(today.reduce(function(s,i){return s+i.paid},0));
   var creditToday=r2(today.reduce(function(s,i){return s+i.remaining},0));
@@ -1927,13 +1959,13 @@ function cashCategoryLabel(cat){
 }
 function cashSum(cat,onlyToday){
   return r2(state.cashTx.filter(function(t){
-    return cashCategory(t)===cat&&(!onlyToday||isToday(t.date));
+    return cashCategory(t)===cat&&(!onlyToday||inCurrentPeriod(t.date));
   }).reduce(function(s,t){return s+t.amount},0));
 }
 function renderCash(){
-  var todayIn=r2(state.cashTx.filter(function(t){return t.type==="in"&&isToday(t.date)})
+  var todayIn=r2(state.cashTx.filter(function(t){return t.type==="in"&&inCurrentPeriod(t.date)})
     .reduce(function(s,t){return s+t.amount},0));
-  var todayOut=r2(state.cashTx.filter(function(t){return t.type==="out"&&isToday(t.date)})
+  var todayOut=r2(state.cashTx.filter(function(t){return t.type==="out"&&inCurrentPeriod(t.date)})
     .reduce(function(s,t){return s+t.amount},0));
   $("cash-stats").innerHTML=
     statCard("i-wallet","اللي في الخزنة دلوقتي",money(cashBalance()))
@@ -3986,7 +4018,7 @@ function deviceId(){return localStorage.getItem('daftarak_device')||(window.daft
 async function hash(s){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daftarak:'+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
 async function checkReset(code){var p=(code||'').trim().split('-');if(p.length<4||p[0]!=='DAFTARAK'||p[1]!=='RESET')return false;var expiry=parseInt(p[2],10),sig=p.slice(3).join('-');if(!expiry||expiry<Date.now())return false;try{var key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(sig),new TextEncoder().encode(deviceId()+'|RESET|'+expiry));}catch(e){return false;}}
-function gotoView(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='view-'+v)});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x.dataset.view===v)});var titles={dashboard:'الرئيسية',pos:'فاتورة بيع',items:'المخزون والأصناف',customers:'العملاء والآجل',suppliers:'الموردين وشراء البضاعة',cash:'الخزنة',reports:'الفواتير والتقارير',settings:'الإعدادات',quotes:'عروض الأسعار',purchaseOrders:'طلبية شراء / فاتورة مورد',employees:'العمال والمرتبات',tamween:'قسم التموين',shortages:'النواقص',daily:'تقرير اليوم',checks:'شيكات وأقساط',movement:'حركة الأصناف',labels:'ملصقات وباركود',permissions:'صلاحيات العمال','ph-pos':'بيع','ph-stock':'المخزون','ph-alt':'بدائل بنفس المادة الفعالة','ph-order':'الطلبية اليومية','ph-acc':'إكسسوارات الصيدلية','ph-shifts':'شيفتات وحضور','ph-salary':'رواتب الصيدلية','ph-reports':'تقارير الصيدلية'};var t=document.getElementById('view-title');if(t)t.textContent=titles[v]||v;var _m=document.querySelector('main');if(_m)_m.scrollTop=0;renderAllV2();if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);}
+function gotoView(v){document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('on',x.id==='view-'+v)});document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.toggle('on',x.dataset.view===v)});var titles={dashboard:'الرئيسية',pos:'فاتورة بيع',items:'المخزون والأصناف',customers:'العملاء والآجل',suppliers:'الموردين وشراء البضاعة',cash:'الخزنة',reports:'الفواتير والتقارير',settings:'الإعدادات',quotes:'عروض الأسعار',purchaseOrders:'طلبية شراء / فاتورة مورد',employees:'العمال والمرتبات',tamween:'قسم التموين',shortages:'النواقص',daily:'تقرير اليوم',checks:'شيكات وأقساط',movement:'حركة الأصناف',labels:'ملصقات وباركود',stocktake:'الجرد',permissions:'صلاحيات العمال','ph-pos':'بيع','ph-stock':'المخزون','ph-alt':'بدائل بنفس المادة الفعالة','ph-order':'الطلبية اليومية','ph-acc':'إكسسوارات الصيدلية','ph-shifts':'شيفتات وحضور','ph-salary':'رواتب الصيدلية','ph-reports':'تقارير الصيدلية'};var t=document.getElementById('view-title');if(t)t.textContent=titles[v]||v;var _m=document.querySelector('main');if(_m)_m.scrollTop=0;renderAllV2();if(window.daftarakPharmacyRender)window.daftarakPharmacyRender(v);}
 
 /* ---------- 16: الهوية والألوان ---------- */
 function injectCSS(){
@@ -4081,7 +4113,7 @@ function canView(view,perms){
   customers:perms.collect||perms.customers,suppliers:perms.suppliers,purchaseOrders:perms.purchaseOrders,cash:perms.cash||perms.expenses||perms.payoutCustomer||perms.payoutOwner,
   reports:perms.reports,daily:perms.reports,settings:perms.settings,
   employees:perms.employees,tamween:perms.tamween,shortages:perms.inventory,
-  checks:perms.cash||perms.collect||perms.sales||perms.customers,movement:perms.inventory,labels:perms.inventory,
+  checks:perms.cash||perms.collect||perms.sales||perms.customers,movement:perms.inventory,labels:perms.inventory,stocktake:perms.inventory||perms.phStock,
   'ph-pos':perms.phSales,'ph-alt':perms.phAlt||perms.phSales,'ph-stock':perms.phStock,
   'ph-order':perms.phOrder,'ph-acc':perms.phStock||perms.phSales,'ph-shifts':true,
   'ph-salary':perms.phSalary,'ph-reports':perms.phReports
@@ -4449,10 +4481,18 @@ function staleItems(s){var last={};(s.invoices||[]).filter(function(i){return i.
 function debts(s){return (s.customers||[]).filter(function(c){return c.balance>0;}).map(function(c){
  var led=(s.ledger||[]).filter(function(l){return l.customerId===c.id;});var oldest=led.length?led[0].date:null;
  var days=oldest?Math.floor((Date.now()-new Date(oldest))/864e5):0;return{c:c,days:days,overdue:days>=30};}).sort(function(a,b){return b.days-a.days;});}
-function dayReport(s){var t=today();var invs=(s.invoices||[]).filter(function(i){return i.status!=='cancelled'&&(i.date||'').slice(0,10)===t;});
- var sales=invs.reduce(function(a,i){return a+(i.total||0)},0),profit=invs.reduce(function(a,i){return a+((i.total||0)-(i.taxAmount||0)-(i.cost||0))},0);
- var cash=(s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?x.amount:-x.amount)},0);
- var cashSales=invs.reduce(function(a,i){return a+(i.paid||0)},0),creditSales=invs.reduce(function(a,i){return a+(i.remaining||0)},0);return{sales:sales,profit:profit,cash:cash,count:invs.length,cashSales:cashSales,creditSales:creditSales};}
+function dayReport(s){var t=today();var all=(s.invoices||[]).filter(function(i){return i.status!=='cancelled'});
+ var dayInvs=all.filter(function(i){return (i.date||'').slice(0,10)===t;});
+ var invs=window.daftarakInCurrentPeriod?all.filter(function(i){return window.daftarakInCurrentPeriod(i.date,s);}):dayInvs;
+ function agg(list){return{sales:list.reduce(function(a,i){return a+(i.total||0)},0),
+  profit:list.reduce(function(a,i){return a+((i.total||0)-(i.taxAmount||0)-(i.cost||0))},0),
+  count:list.length,cashSales:list.reduce(function(a,i){return a+(i.paid||0)},0),
+  creditSales:list.reduce(function(a,i){return a+(i.remaining||0)},0)};}
+ var per=agg(invs),day=agg(dayInvs);
+ var cash=window.daftarakDrawerExpected?window.daftarakDrawerExpected()
+  :(s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?x.amount:-x.amount)},0);
+ return{sales:per.sales,profit:per.profit,cash:cash,count:per.count,cashSales:per.cashSales,creditSales:per.creditSales,
+  daySales:day.sales,dayProfit:day.profit,dayCount:day.count,dayCashSales:day.cashSales,dayCreditSales:day.creditSales};}
 function loyaltyPoints(s,c){var earned=(s.invoices||[]).filter(function(i){return i.customerId===c.id&&i.status!=='cancelled'}).reduce(function(a,i){return a+Math.floor((i.total||0)/10)},0);
  var used=(load().loyaltyUsed||{})[c.id]||0;return Math.max(0,earned-used);}
 
@@ -4490,10 +4530,10 @@ function renderDaily(){
   days.push({d:d,v:(s.invoices||[]).filter(function(x){return x.status!=='cancelled'&&(x.date||'').slice(0,10)===d}).reduce(function(a,x){return a+(x.total||0)},0)});}
  var max=Math.max.apply(null,days.map(function(x){return x.v}).concat([1]));
  el.innerHTML='<h3>تقرير اليوم</h3><div class="v2-grid">'
- +'<div class="v2-card">مبيعات النهارده<div class="v2-big">'+money(r.sales)+'</div>'+r.count+' فاتورة</div>'
- +'<div class="v2-card">بيع كاش النهارده<div class="v2-big">'+money(r.cashSales||0)+'</div>دخل الخزنة</div>'
- +'<div class="v2-card red">بيع آجل النهارده<div class="v2-big">'+money(r.creditSales||0)+'</div>على حساب العملاء</div>'
- +'<div class="v2-card amber">ربح النهارده<div class="v2-big">'+money(r.profit)+'</div></div>'
+ +'<div class="v2-card">مبيعات النهارده<div class="v2-big">'+money(r.daySales!=null?r.daySales:r.sales)+'</div>'+(r.dayCount!=null?r.dayCount:r.count)+' فاتورة</div>'
+ +'<div class="v2-card">بيع كاش النهارده<div class="v2-big">'+money(r.dayCashSales!=null?r.dayCashSales:(r.cashSales||0))+'</div>دخل الخزنة</div>'
+ +'<div class="v2-card red">بيع آجل النهارده<div class="v2-big">'+money(r.dayCreditSales!=null?r.dayCreditSales:(r.creditSales||0))+'</div>على حساب العملاء</div>'
+ +'<div class="v2-card amber">ربح النهارده<div class="v2-big">'+money(r.dayProfit!=null?r.dayProfit:r.profit)+'</div></div>'
  +'<div class="v2-card">الخزنة<div class="v2-big">'+money(r.cash)+'</div></div>'
  +'<div class="v2-card red">نواقص<div class="v2-big">'+shortages(s).length+' صنف</div></div></div>'
  +'<div class="panel"><h3>مبيعات آخر 7 أيام</h3>'+days.map(function(x){return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0"><span style="width:95px">'+x.d.slice(5)+'</span><div class="v2-bar" style="width:'+Math.round(x.v/max*60)+'%"></div><b>'+money(x.v)+'</b></div>';}).join('')+'</div>';
@@ -5375,6 +5415,7 @@ function groupNav(){
 function userIsTyping(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))||!!document.querySelector('#modal.open,.modal-overlay');}
 function renderAllV2(){renderDash();renderShortages();renderDaily();renderChecks();renderMovement();renderLabels();renderDebts();renderPermissions();}
 window.daftarakRenderAllV2=renderAllV2;
+window.daftarakRenderDashV2=renderDash;
 document.addEventListener('daftarak-country-changed',function(){renderAllV2()});
 function init(){
  injectCSS();ensureWorkers(load());lockScreen();calculator();protectReset();protectPermissions();costHelper();autoBackup();
@@ -5752,7 +5793,7 @@ function phItemScore(it,q,brandSets){
  }
  return sc;
 }
-function saveAll(){markDirty();renderAll()}
+function saveAll(){markDirty();renderAll();if(window.daftarakRenderDashV2)try{window.daftarakRenderDashV2()}catch(e){}}
 function card(title,body){return '<div class="panel" style="margin-bottom:16px"><h3>'+title+'</h3>'+body+'</div>'}
 function statCards(list){
  return '<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px">'
@@ -5927,7 +5968,27 @@ var PH_I18N_EXTRA4=[["الباركود ده مش متسجل. ضيف الصنف �
 ["قربت تنتهي (90 يوم)","Expiring soon (90 days)"],
 ["مفيش صلاحيات منتهية ولا قربت تنتهي.","Nothing expired or expiring soon."],
 ["مرتجع للموزع والمنتهي","Return to supplier / expired"],
-["اتحفظت الفاتورة ونزلت في المخزون","Invoice saved into stock"]];
+["اتحفظت الفاتورة ونزلت في المخزون","Invoice saved into stock"],
+["الجرد","Stocktake"],["كشف جرد المخزون","Stock count sheet"],
+["كل الأصناف اللي دخلتها على الجهاز، وجنب كل صنف الكمية اللي على الجهاز. اكتب الكمية الموجودة في المحل فعلًا وهيبان الفرق على طول، أو اطبع الكشف وعدّ على الورق.","Every item entered on this device, with the quantity on the system next to it. Type the quantity actually in the shop and the difference shows at once, or print the sheet and count on paper."],
+["معاينة وطباعة الجرد / PDF","Preview & print stocktake / PDF"],
+["مسح الكميات الفعلية","Clear counted quantities"],
+["دوّر على صنف في الجرد…","Search an item in the stocktake…"],
+["إجمالي الأصناف","Total items"],["اتعدّت","Counted"],
+["فيها عجز","With shortage"],["فيها زيادة","With surplus"],["مطابقة","Matching"],
+["رقم الصنف","Item no."],["القسم","Category"],["الوحدة","Unit"],
+["الكمية على الجهاز","Qty on system"],
+["الكمية الفعلية في المحل","Actual qty in shop"],
+["الفرق","Difference"],["لسه ما اتعدّش","Not counted yet"],
+["مطابق","Match"],["عجز","Shortage"],["زيادة","Surplus"],
+["لسه مفيش أصناف دخلتها على الجهاز في المجال ده. ضيف أصنافك من «المخزون» وبعدين ارجع للجرد.","No items entered on this device for this trade yet. Add your items from Stock, then come back to the stocktake."],
+["مفيش صنف مطابق للبحث ده في الجرد.","No item matches this search in the stocktake."],
+["هتمسح كل الكميات الفعلية اللي كتبتها في الجرد ده وتبدأ العد من جديد؟ كميات الجهاز نفسها مش هتتغير.","Clear every counted quantity in this stocktake and start counting again? The system quantities themselves will not change."],
+["اتمسحت الكميات الفعلية، تقدر تبدأ الجرد من جديد","Counted quantities cleared — you can start the stocktake again"],
+["صفحة","Page"],["القائم بالجرد","Counted by"],
+["صاحب المحل","Shop owner"],["التوقيع","Signature"],
+["تكملة الأصناف في الصفحة اللي بعدها…","Items continue on the next page…"],
+["العنوان","Address"],["تليفون","Phone"]];
 var PH_I18N_EXTRA3=[["يتسجل","is recorded"],["تتسجل","is recorded"],["تتفتح","opens"],["يتفتح","opens"],["جاهزة","ready"],["جاهز","ready"],["يدفع","pays"],["تدفع","pay"],["من غير مورد محدد","No supplier set"],["محدد","set"],["غير","without"],["قفل","Close"],["من","From"]];
 /* محرك الترجمة: قاموس واحد بأطول تطابق أولًا، وبيانات المستخدم
    (أسماء الأصناف/العملاء/الموردين/المحل/العمال) محمية ما بتتترجمش،
@@ -7733,7 +7794,8 @@ function renderShifts(){
     var canTouch=role()!=='worker'||e.id===myWorkerId()||can('phShifts');
     return '<div class="row-card"><div class="grow"><div class="title">'+esc(e.name)+'</div>'
      +'<div class="small muted">'+(open?'<span class="badge ok">في الشيفت من '+timeLabel(open.in)+'</span>':'<span class="badge grey">مش في شيفت</span>')
-     +' — ساعات النهارده '+fmt(Math.round(todayH*100)/100)+' — ساعات الشهر '+fmt(Math.round(monthH*100)/100)+'</div></div>'
+     +' — ساعات النهارده '+fmt(Math.round(todayH*100)/100)+' — ساعات الشهر '+fmt(Math.round(monthH*100)/100)
+     +(open?' — '+t218('shift sales','مبيعات الشيفت')+' '+money(shiftReport(e.id,e.name,open.in,nowISO(),open.id).sales):'')+'</div></div>'
      +(canTouch?'<div class="row-actions">'+(open
        ?'<button class="btn small danger" data-ph218="shift-close" data-id="'+e.id+'">'+phT('Close shift','تقفيل الشيفت')+'</button>'
        :'<button class="btn small primary" data-ph="shift-in" data-id="'+e.id+'">تسجيل دخول</button>')+'</div>':'')
@@ -7965,6 +8027,7 @@ function invoicesBetween(fromISO,toISO,empName,shiftId){
   if(toISO&&inv.date>toISO)return false;
   if(shiftId&&inv.shiftId)return inv.shiftId===shiftId;
   if(empName&&inv.createdBy&&inv.createdBy!==empName)return false;
+  if(shiftId&&!inv.shiftId&&fromISO&&inv.date<fromISO)return false;
   return true;
  });
 }
@@ -7990,6 +8053,7 @@ function shiftReport(empId,name,fromISO,toISO,shiftId){
     &&(!shiftId||!x.shiftId||x.shiftId===shiftId)}):[];
  var cashOut=r218((S().cashTx||[]).filter(function(t){
    return t.type==='out'&&(!fromISO||t.date>fromISO)&&(!toISO||t.date<=toISO)
+    &&(!shiftId||!t.shiftId||t.shiftId===shiftId)
     &&t.category!=='safe-transfer'&&t.category!=='day-close-transfer';
   }).reduce(function(a,t){return a+(+t.amount||0)},0));
  return {empId:empId,name:name,from:fromISO,to:toISO,shiftId:shiftId||'',
@@ -8063,7 +8127,8 @@ function closeShiftRecord(empId,counted,mode,nextEmpId){
  var sh=p?openShift(empId):null;
  if(!sh&&c.currentShift&&c.currentShift.empId===empId)sh=c.currentShift;
  var now=nowISO();
- var from=sh?(sh.in||sh.startedAt||''):c.drawerBaseAt||'';
+ var from=sh?(sh.in||sh.startedAt||'')
+  :(window.daftarakPeriodStartInfo?window.daftarakPeriodStartInfo(s).start.toISOString():(c.drawerBaseAt||''));
  var expected=drawerExpected(now);
  counted=r218(counted);
  var rep=shiftReport(empId,name,from,now,sh?sh.id:'');
@@ -9476,9 +9541,16 @@ function fillGeneralClosingPanels(){
  ['closing-panel-general','closing-panel-reports'].forEach(function(id){
   var el=document.getElementById(id);
   if(!el||!S())return;
+  var curShift=ensureClosing().currentShift;
+  var curRep=curShift?shiftReport(curShift.empId,curShift.name,curShift.in||curShift.startedAt||'',nowISO(),curShift.id):null;
   var html=isPh()?'':closingPanelHTML()
-   +(ensureClosing().currentShift
-     ?'<div class="panel"><h3>'+t218('Current shift','الشيفت الحالي')+' — '+escName(ensureClosing().currentShift.name)+'</h3>'
+   +(curShift
+     ?'<div class="panel"><h3>'+t218('Current shift','الشيفت الحالي')+' — '+escName(curShift.name)+'</h3>'
+      +statCards([
+        [t218('Shift sales','مبيعات الشيفت'),money(curRep.sales),curRep.invoices+' '+t218('invoices','فاتورة')],
+        [t218('Cash sales','بيع كاش'),money(curRep.cashSales)],
+        [t218('Credit sales','بيع آجل'),money(curRep.creditSales)]
+       ])
       +'<button class="btn primary" data-ph218="shift-close-mine">'+t218('Close my shift','تقفيل شيفني')+'</button></div>'
      :'<div class="panel"><h3>'+t218('Shift','الشيفت')+'</h3>'
       +'<button class="btn primary" data-ph218="general-shift-start">'+t218('Start my shift','بدء شيفني')+'</button></div>');
@@ -10239,12 +10311,16 @@ function initFb(){
 function summaryOf(s){
  var today=new Date().toDateString();
  var inv=(s.invoices||[]).filter(function(i){return i.status!=='cancelled'});
- var t=inv.filter(function(i){return new Date(i.date).toDateString()===today});
+ var t=window.daftarakInCurrentPeriod
+  ?inv.filter(function(i){return window.daftarakInCurrentPeriod(i.date,s)})
+  :inv.filter(function(i){return new Date(i.date).toDateString()===today});
  return{
   todaySales:r2(t.reduce(function(a,i){return a+(+i.total||0)},0),s.shop&&s.shop.country),
   todayProfit:r2(t.reduce(function(a,i){return a+(+i.total||0)-(+i.taxAmount||0)-(+i.cost||0)},0),s.shop&&s.shop.country),
   todayInvoices:t.length,
-  cash:r2((s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?+x.amount||0:-(+x.amount||0))},0),s.shop&&s.shop.country),
+  cash:r2(window.daftarakDrawerExpected
+   ?window.daftarakDrawerExpected()+((window.daftarak218&&window.daftarak218.safeBalance)?window.daftarak218.safeBalance():0)
+   :(s.cashTx||[]).reduce(function(a,x){return a+(x.type==='in'?+x.amount||0:-(+x.amount||0))},0),s.shop&&s.shop.country),
   receivables:r2((s.customers||[]).reduce(function(a,c){return a+Math.max(0,+c.balance||0)},0),s.shop&&s.shop.country),
   payables:r2((s.suppliers||[]).reduce(function(a,x){return a+Math.max(0,+x.balance||0)},0),s.shop&&s.shop.country),
   lowCount:(window.daftarakVisibleItems?window.daftarakVisibleItems(s):(s.items||[])).filter(function(i){return (+i.qty||0)<=(+i.min||0)}).length,
@@ -11066,6 +11142,18 @@ function phEnglish(){
 
 /* عبارات كاملة الأول، وبعدها كلمات بمفردها */
 var PHRASES=[
+["كل الأصناف اللي دخلتها على الجهاز، وجنب كل صنف الكمية اللي على الجهاز. اكتب الكمية الموجودة في المحل فعلًا وهيبان الفرق على طول، أو اطبع الكشف وعدّ على الورق","جميع الأصناف المدخلة على الجهاز، وبجوار كل صنف الكمية المسجلة على الجهاز. اكتب الكمية الموجودة في المتجر فعلًا وسيظهر الفرق مباشرة، أو اطبع الكشف وعدّ على الورق"],
+["معاينة وطباعة الجرد / PDF","معاينة الجرد وطباعته / PDF"],
+["اتعدّت","تم عدّها"],["فيها عجز","بها عجز"],["فيها زيادة","بها زيادة"],
+["مسح الكميات الفعلية","مسح الكميات الفعلية"],
+["دوّر على صنف في الجرد…","ابحث عن صنف في الجرد…"],
+["الكمية على الجهاز","الكمية على الجهاز"],
+["الكمية الفعلية في المحل","الكمية الفعلية في المتجر"],
+["لسه ما اتعدّش","لم يُعدّ بعد"],
+["لسه مفيش أصناف دخلتها على الجهاز في المجال ده. ضيف أصنافك من «المخزون» وبعدين ارجع للجرد","لا توجد أصناف مدخلة على الجهاز في هذا المجال بعد. أضف أصنافك من «المخزون» ثم عد إلى الجرد"],
+["مفيش صنف مطابق للبحث ده في الجرد","لا يوجد صنف مطابق لهذا البحث في الجرد"],
+["هتمسح كل الكميات الفعلية اللي كتبتها في الجرد ده وتبدأ العد من جديد؟ كميات الجهاز نفسها مش هتتغير","سيتم مسح جميع الكميات الفعلية التي كتبتها في هذا الجرد وبدء العد من جديد. كميات الجهاز نفسها لن تتغير"],
+["اتمسحت الكميات الفعلية، تقدر تبدأ الجرد من جديد","تم مسح الكميات الفعلية، يمكنك بدء الجرد من جديد"],
 ["حسابات محلك من غير دفتر","حسابات متجرك دون دفتر"],
 ["ده عرض سعر بس، مش فاتورة بيع — ومش بيخصم من المخزون ولا بيسجل دين على العميل","هذا عرض سعر فقط، وليس فاتورة بيع — لا يُخصم من المخزون ولا يُسجَّل دينًا على العميل"],
 ["ده عرض سعر بس، مش فاتورة بيع","هذا عرض سعر فقط، وليس فاتورة بيع"],
@@ -12071,9 +12159,9 @@ function isPh(){return trade()==='pharmacy'}
 function persistAll(){try{if(window.markDirty)window.markDirty()}catch(e){}}
 
 /* ---------- دار النشر: المود والقائمة ---------- */
-var PUB_NAV=['dashboard','pos','quotes','items','customers','suppliers','cash','daily','reports','employees','checks','permissions','settings'];
-var PUB_LABELS={dashboard:'الرئيسية',pos:'فاتورة بيع',quotes:'عروض الأسعار',items:'المخزون',customers:'العملاء والآجل',suppliers:'الموردون',cash:'الخزينة',daily:'تقرير اليوم',reports:'الفواتير والتقارير',employees:'الموظفون والرواتب',checks:'شيكات وأقساط',permissions:'صلاحيات الموظفين',settings:'الإعدادات'};
-var ORIG_LABELS={dashboard:'الرئيسية',pos:'فاتورة بيع',quotes:'عروض الأسعار',items:'المخزون',customers:'العملاء والآجل',suppliers:'الموردين',cash:'الخزنة',daily:'تقرير اليوم',reports:'الفواتير والتقارير',employees:'العمال والمرتبات',checks:'شيكات وأقساط',permissions:'صلاحيات العمال',settings:'الإعدادات'};
+var PUB_NAV=['dashboard','pos','quotes','items','stocktake','customers','suppliers','cash','daily','reports','employees','checks','permissions','settings'];
+var PUB_LABELS={dashboard:'الرئيسية',pos:'فاتورة بيع',quotes:'عروض الأسعار',items:'المخزون',stocktake:'الجرد',customers:'العملاء والآجل',suppliers:'الموردون',cash:'الخزينة',daily:'تقرير اليوم',reports:'الفواتير والتقارير',employees:'الموظفون والرواتب',checks:'شيكات وأقساط',permissions:'صلاحيات الموظفين',settings:'الإعدادات'};
+var ORIG_LABELS={dashboard:'الرئيسية',pos:'فاتورة بيع',quotes:'عروض الأسعار',items:'المخزون',stocktake:'الجرد',customers:'العملاء والآجل',suppliers:'الموردين',cash:'الخزنة',daily:'تقرير اليوم',reports:'الفواتير والتقارير',employees:'العمال والمرتبات',checks:'شيكات وأقساط',permissions:'صلاحيات العمال',settings:'الإعدادات'};
 function pubMode(){var s=S();var m=(s&&s.shop&&s.shop.pubMode)||localStorage.getItem('daftarak_pub_mode')||'paper';return m==='dark'?'dark':'paper'}
 function setPubMode(m){m=m==='dark'?'dark':'paper';try{localStorage.setItem('daftarak_pub_mode',m)}catch(e){}
  var s=S();if(s&&s.shop){s.shop.pubMode=m;persistAll()}applyPub();}
@@ -12518,5 +12606,369 @@ window.daftarak228={hotkeys:function(){return JSON.parse(JSON.stringify(hotkeys)
 })();
 </script>
 
+<style>
+/* ===== دفترك: الجرد ===== */
+body.trade-pharmacy #main-nav .nav-btn[data-view="stocktake"]{order:5}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-alt"]{order:6}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-order"]{order:7}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-acc"]{order:8}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-reports"]{order:9}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-salary"]{order:10}
+body.trade-pharmacy #main-nav .nav-btn[data-view="ph-shifts"]{order:11}
+body.trade-pharmacy #main-nav .nav-btn[data-view="permissions"]{order:12}
+body.trade-pharmacy #main-nav .nav-btn[data-view="settings"]{order:13}
+#stocktake-body .stk-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+#stocktake-body .stk-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+#stocktake-body .stk-card b{display:block;font-size:1.55rem;line-height:1.25}
+#stocktake-body .stk-card span{color:var(--muted);font-weight:700}
+#stocktake-body .stk-card.bad b{color:#c0392b}
+#stocktake-body .stk-card.warn b{color:#b7791f}
+#stocktake-body .stk-card.good b{color:#15803d}
+#stocktake-body .stk-wrap{overflow:auto;max-height:calc(100vh - 330px);min-height:220px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+#stocktake-body table.stk{width:100%;border-collapse:collapse;font-size:1rem}
+#stocktake-body table.stk th{position:sticky;top:0;background:var(--accent);color:#fff;padding:11px 9px;text-align:center;z-index:2;white-space:nowrap}
+#stocktake-body table.stk td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:center;vertical-align:middle}
+#stocktake-body table.stk td.stk-name{text-align:right;font-weight:800}
+#stocktake-body table.stk tr:nth-child(even) td{background:var(--panel2)}
+#stocktake-body .stk-actual{width:120px;max-width:100%;padding:9px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:1.05rem;font-weight:800;background:var(--panel);color:var(--ink)}
+#stocktake-body .stk-diff{font-weight:900;white-space:nowrap}
+#stocktake-body .stk-diff.bad{color:#c0392b}
+#stocktake-body .stk-diff.warn{color:#b7791f}
+#stocktake-body .stk-diff.good{color:#15803d}
+#stocktake-body .stk-diff.muted{color:var(--muted);font-weight:700}
+</style>
+<script>
+/* ===== دفترك: الجرد — كل أصناف المجال الحالي، كمية الجهاز قصاد الكمية الفعلية،
+   وطباعة A4 بنفس قالب الفاتورة، 30 صنف في الصفحة ===== */
+(function(){
+'use strict';
+function S(){try{return window.state||JSON.parse(localStorage.getItem('daftarak-state-v1')||'null')}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(n){return (Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function r2(n){return Math.round((+n||0)*100)/100}
+function toast(m){if(window.toast)window.toast(m)}
+function trade(){var s=S();return s&&s.shop?s.shop.trade:''}
+function items(){
+ var s=S();if(!s)return [];
+ var list=window.daftarakVisibleItems?window.daftarakVisibleItems(s):(s.items||[]);
+ return list.slice().sort(function(a,b){
+  var c=String(a.cat||'').localeCompare(String(b.cat||''),'ar');
+  if(c)return c;
+  c=String(a.name||'').localeCompare(String(b.name||''),'ar');
+  if(c)return c;
+  return (+a.code||0)-(+b.code||0);
+ });
+}
+function counts(create){
+ var s=S();if(!s)return {};
+ if(!s.stocktakeCounts||typeof s.stocktakeCounts!=='object')s.stocktakeCounts={};
+ var t=trade()||'general';
+ if(!s.stocktakeCounts[t]||typeof s.stocktakeCounts[t]!=='object'){
+  if(!create)return {};
+  s.stocktakeCounts[t]={};
+ }
+ return s.stocktakeCounts[t];
+}
+function actualOf(it){
+ var c=counts(false);
+ if(!Object.prototype.hasOwnProperty.call(c,it.id))return null;
+ var v=parseFloat(c[it.id]);
+ return isNaN(v)?null:v;
+}
+function diffOf(it){
+ var a=actualOf(it);
+ return a==null?null:r2(a-(+it.qty||0));
+}
+function summary(list){
+ var out={total:list.length,counted:0,matched:0,shortage:0,surplus:0};
+ list.forEach(function(it){
+  var d=diffOf(it);if(d==null)return;
+  out.counted++;
+  if(d<0)out.shortage++;else if(d>0)out.surplus++;else out.matched++;
+ });
+ return out;
+}
+function diffHTML(it){
+ var d=diffOf(it);
+ if(d==null)return '<span class="stk-diff muted">لسه ما اتعدّش</span>';
+ if(d<0)return '<span class="stk-diff bad">عجز '+fmt(Math.abs(d))+'</span>';
+ if(d>0)return '<span class="stk-diff warn">زيادة '+fmt(d)+'</span>';
+ return '<span class="stk-diff good">مطابق</span>';
+}
+function summaryHTML(list){
+ var sm=summary(list);
+ return '<div class="stk-summary">'
+  +'<div class="stk-card"><b data-stk-sum="total">'+sm.total+'</b><span>إجمالي الأصناف</span></div>'
+  +'<div class="stk-card"><b data-stk-sum="counted">'+sm.counted+'</b><span>اتعدّت</span></div>'
+  +'<div class="stk-card bad"><b data-stk-sum="shortage">'+sm.shortage+'</b><span>فيها عجز</span></div>'
+  +'<div class="stk-card warn"><b data-stk-sum="surplus">'+sm.surplus+'</b><span>فيها زيادة</span></div>'
+  +'<div class="stk-card good"><b data-stk-sum="matched">'+sm.matched+'</b><span>مطابقة</span></div>'
+  +'</div>';
+}
+function refreshSummary(){
+ var body=document.getElementById('stocktake-body');if(!body)return;
+ var sm=summary(items());
+ Object.keys(sm).forEach(function(k){
+  var el=body.querySelector('[data-stk-sum="'+k+'"]');
+  if(el)el.textContent=sm[k];
+ });
+}
+var saveTimer=null;
+function persistSoon(){
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(function(){try{if(window.markDirty)window.markDirty()}catch(e){}},250);
+}
+var lastSig='';
+function signature(){
+ try{return trade()+'|'+items().map(function(it){return it.id+':'+it.qty+':'+(actualOf(it)==null?'':actualOf(it))}).join(',')}catch(e){return ''}
+}
+function render(){
+ var body=document.getElementById('stocktake-body');if(!body)return;
+ lastSig=signature();
+ var s=S();
+ if(!s||!s.shop){body.innerHTML='<p class="muted">اعمل إعداد المحل الأول.</p>';return}
+ var list=items();
+ var qEl=document.getElementById('stk-search');
+ var q=qEl?qEl.value:'';
+ var rows=list.map(function(it,i){
+  var a=actualOf(it);
+  return '<tr data-stk-row="'+esc(it.id)+'" data-stk-search="'+esc((it.name||'')+' '+(it.cat||'')+' '+(it.code||'')+' '+(it.barcode||''))+'">'
+   +'<td>'+(i+1)+'</td>'
+   +'<td>'+esc(it.code?String(it.code).padStart(6,'0'):'—')+'</td>'
+   +'<td class="stk-name">'+esc(it.name)+'</td>'
+   +'<td>'+esc(it.cat||'عام')+'</td>'
+   +'<td>'+esc(it.unit||'قطعة')+'</td>'
+   +'<td><b>'+fmt(it.qty)+'</b></td>'
+   +'<td><input class="stk-actual" type="number" min="0" step="any" inputmode="decimal" data-stk-actual="'+esc(it.id)+'" value="'+(a==null?'':a)+'" placeholder="—" aria-label="الكمية الفعلية في المحل"></td>'
+   +'<td data-stk-diff="'+esc(it.id)+'">'+diffHTML(it)+'</td></tr>';
+ }).join('');
+ body.innerHTML='<div class="panel"><h3>الجرد</h3>'
+  +'<p class="muted" style="margin-top:0">كل الأصناف اللي دخلتها على الجهاز، وجنب كل صنف الكمية اللي على الجهاز. اكتب الكمية الموجودة في المحل فعلًا وهيبان الفرق على طول، أو اطبع الكشف وعدّ على الورق.</p>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+  +'<button type="button" class="btn primary" id="stk-print">معاينة وطباعة الجرد / PDF</button>'
+  +'<button type="button" class="btn" id="stk-clear">مسح الكميات الفعلية</button>'
+  +'<input type="search" id="stk-search" placeholder="دوّر على صنف في الجرد…" style="flex:1;min-width:220px;padding:11px" value="'+esc(q)+'">'
+  +'</div>'
+  +summaryHTML(list)
+  +(list.length
+    ?'<div class="stk-wrap"><table class="stk"><thead><tr><th>#</th><th>رقم الصنف</th><th>الصنف</th><th>القسم</th><th>الوحدة</th><th>الكمية على الجهاز</th><th>الكمية الفعلية في المحل</th><th>الفرق</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +'<p class="muted" id="stk-no-match" style="display:none">مفيش صنف مطابق للبحث ده في الجرد.</p>'
+    :'<p class="muted">لسه مفيش أصناف دخلتها على الجهاز في المجال ده. ضيف أصنافك من «المخزون» وبعدين ارجع للجرد.</p>')
+  +'</div>';
+ var search=document.getElementById('stk-search');
+ if(search){
+  search.addEventListener('input',function(){filterRows(this.value)});
+  if(q)filterRows(q);
+ }
+ var printBtn=document.getElementById('stk-print');
+ if(printBtn)printBtn.onclick=function(){
+  if(window.daftarakPrintPreview)
+   window.daftarakPrintPreview('الجرد',printHTML(),'stocktake-'+new Date().toISOString().slice(0,10)+'.pdf');
+ };
+ var clearBtn=document.getElementById('stk-clear');
+ if(clearBtn)clearBtn.onclick=function(){
+  if(!confirm('هتمسح كل الكميات الفعلية اللي كتبتها في الجرد ده وتبدأ العد من جديد؟ كميات الجهاز نفسها مش هتتغير.'))return;
+  var s2=S();if(!s2)return;
+  s2.stocktakeCounts=s2.stocktakeCounts||{};
+  s2.stocktakeCounts[trade()||'general']={};
+  try{if(window.markDirty)window.markDirty()}catch(e){}
+  render();
+  toast('اتمسحت الكميات الفعلية، تقدر تبدأ الجرد من جديد');
+ };
+ body.querySelectorAll('[data-stk-actual]').forEach(function(inp){
+  inp.addEventListener('input',function(){
+   var id=this.dataset.stkActual;
+   var raw=String(this.value||'').trim()
+    .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)})
+    .replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)})
+    .replace(',','.');
+   var c=counts(true);
+   if(raw==='')delete c[id];
+   else{
+    var v=parseFloat(raw);
+    if(isNaN(v)||v<0)delete c[id];else c[id]=r2(v);
+   }
+   var it=items().filter(function(x){return x.id===id})[0];
+   var cell=body.querySelector('[data-stk-diff="'+id+'"]');
+   if(it&&cell)cell.innerHTML=diffHTML(it);
+   refreshSummary();
+   lastSig=signature();
+   persistSoon();
+  });
+  inp.addEventListener('change',function(){
+   clearTimeout(saveTimer);
+   try{if(window.markDirty)window.markDirty()}catch(e){}
+  });
+ });
+}
+function filterRows(q){
+ q=String(q||'').trim().toLowerCase();
+ var visible=0;
+ document.querySelectorAll('#stocktake-body [data-stk-row]').forEach(function(row){
+  var show=!q||String(row.dataset.stkSearch||'').toLowerCase().indexOf(q)>=0;
+  row.style.display=show?'':'none';
+  if(show)visible++;
+ });
+ var note=document.getElementById('stk-no-match');
+ if(note)note.style.display=visible?'none':'';
+}
+/* ===== طباعة الجرد: نفس قالب الفاتورة الأبيض، 30 صنف في الصفحة ===== */
+function printCSS(){
+ return '@page{size:A4;margin:10mm}*{box-sizing:border-box}'
+  +'html,body{background:#fff}body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;font-size:14px;line-height:1.42;color-scheme:light}'
+  +'.page{width:188mm;height:262mm;margin:0 auto;display:flex;flex-direction:column;background:#fff;overflow:hidden;page-break-after:always;break-after:page}'
+  +'.page:last-child{page-break-after:auto;break-after:auto}'
+  +'.head{display:flex;justify-content:space-between;gap:18px;align-items:center;border-bottom:2px solid #111;padding-bottom:5px;min-height:48px}'
+  +'.shop{display:flex;gap:12px;align-items:center;min-width:0;flex:1}.shop h1{margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'.shop .shop-logo{order:-1;width:46px!important;height:46px!important;object-fit:contain;flex:none}'
+  +'.doc{text-align:left;flex:none}.doc div{white-space:nowrap;line-height:1.45}.muted{color:#555}'
+  +'.title{text-align:center;margin:4px 0 0}.title h2{margin:0;font-size:20px;line-height:1.3;white-space:nowrap}'
+  +'.meta{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin:2px 0;font-size:12.5px;font-weight:800;white-space:nowrap}'
+  +'table{width:100%;border-collapse:collapse;margin:5px 0 2px;table-layout:fixed}'
+  +'th,td{border-bottom:1px solid #e3e8ee;padding:3.1px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}'
+  +'th{background:#fff;color:#111;border-bottom:2px solid #111}td.item{text-align:right;font-weight:700}'
+  +'tbody tr:last-child td{border-bottom:1px solid #c9d1d9}'
+  +'td.actual{min-height:22px}td.diff.bad{color:#b91c1c;font-weight:900}td.diff.warn{color:#92400e;font-weight:900}td.diff.good{color:#15803d;font-weight:900}'
+  +'.continued{text-align:center;color:#555;font-weight:700;margin-top:7px;white-space:nowrap}'
+  +'.sign{display:flex;justify-content:space-between;gap:40px;margin-top:8px;font-weight:800}'
+  +'.sign div{flex:1;text-align:center}.sign .line{border-top:1.5px solid #111;margin-top:22px;padding-top:5px}'
+  +'.bottom{margin-top:auto}.foot{text-align:center;color:#555;margin-top:6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'@media screen{body{padding:10px 0}.page{margin-bottom:14px;box-shadow:0 0 0 1px #e3e8ee;padding:0;zoom:.76}}'
+  +'@media print{body{margin:0;background:#fff;color:#111}.page{width:auto;margin:0;box-shadow:none}}';
+}
+function nameFont(list){
+ var n=0;list.forEach(function(it){n=Math.max(n,String(it.name||'').length)});
+ return n<=36?13.5:(n<=50?12.5:(n<=68?11.5:10.5));
+}
+function shopNameFont(name){
+ var n=String(name||'').length;
+ return n<=24?24:(n<=34?21:(n<=46?18:15));
+}
+function printHTML(){
+ var s=S()||{shop:{name:'المحل'}};
+ var shop=s.shop||{};
+ var list=items();
+ var sm=summary(list);
+ var pages=[];
+ for(var i=0;i<list.length;i+=30)pages.push(list.slice(i,i+30));
+ if(!pages.length)pages=[[]];
+ var now=new Date().toISOString();
+ var dateTxt=now.slice(0,10);
+ try{
+  dateTxt=new Date(now).toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})
+   +' — '+new Date(now).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'});
+ }catch(e){}
+ var logo=window.daftarakShopLogoHTML?window.daftarakShopLogoHTML():'';
+ var contact=window.daftarakShopContactFooterHTML?window.daftarakShopContactFooterHTML(null,true):'';
+ var font=nameFont(list);
+ var start=0;
+ var body=pages.map(function(page,pi){
+  var rows=page.map(function(it,i){
+   var a=actualOf(it),d=diffOf(it);
+   var diff=d==null?'':(d<0?'عجز '+fmt(Math.abs(d)):(d>0?'زيادة '+fmt(d):'مطابق'));
+   var cls=d==null?'':(d<0?'bad':(d>0?'warn':'good'));
+   return '<tr><td>'+(start+i+1)+'</td>'
+    +'<td>'+esc(it.code?String(it.code).padStart(6,'0'):'—')+'</td>'
+    +'<td class="item">'+esc(it.name)+'</td>'
+    +'<td>'+esc(it.cat||'عام')+'</td>'
+    +'<td>'+esc(it.unit||'قطعة')+'</td>'
+    +'<td><b>'+fmt(it.qty)+'</b></td>'
+    +'<td class="actual">'+(a==null?'':fmt(a))+'</td>'
+    +'<td class="diff '+cls+'">'+diff+'</td></tr>';
+  }).join('');
+  start+=page.length;
+  var isLast=pi===pages.length-1;
+  return '<section class="page">'
+   +'<div class="head"><div class="shop">'+logo
+   +'<h1 style="font-size:'+shopNameFont(shop.name)+'px">'+esc(shop.name||'المحل')+'</h1></div>'
+   +'<div class="doc"><div><strong>كشف جرد المخزون</strong></div>'
+   +'<div class="muted">'+esc(dateTxt)+'</div>'
+   +(pages.length>1?'<div class="muted">صفحة '+(pi+1)+' / '+pages.length+'</div>':'')
+   +'</div></div>'
+   +'<div class="title"><h2>الجرد</h2></div>'
+   +'<div class="meta"><span>إجمالي الأصناف: '+sm.total+'</span>'
+   +'<span>اتعدّت: '+sm.counted+'</span>'
+   +'<span>فيها عجز: '+sm.shortage+'</span>'
+   +'<span>فيها زيادة: '+sm.surplus+'</span>'
+   +'<span>مطابقة: '+sm.matched+'</span></div>'
+   +'<table style="font-size:'+font+'px"><colgroup>'
+   +'<col style="width:4%"><col style="width:8%"><col style="width:33%"><col style="width:13%">'
+   +'<col style="width:8%"><col style="width:11%"><col style="width:12%"><col style="width:11%"></colgroup>'
+   +'<thead><tr><th>#</th><th>رقم الصنف</th><th style="text-align:right">الصنف</th><th>القسم</th><th>الوحدة</th>'
+   +'<th>الكمية على الجهاز</th><th>الكمية الفعلية في المحل</th><th>الفرق</th></tr></thead>'
+   +'<tbody>'+(rows||'<tr><td colspan="8">لسه مفيش أصناف دخلتها على الجهاز في المجال ده. ضيف أصنافك من «المخزون» وبعدين ارجع للجرد.</td></tr>')+'</tbody></table>'
+   +(isLast
+     ?'<div class="sign"><div><div class="line">القائم بالجرد — التوقيع</div></div>'
+       +'<div><div class="line">صاحب المحل — التوقيع</div></div></div>'
+     :'<div class="continued">تكملة الأصناف في الصفحة اللي بعدها…</div>')
+   +'<div class="bottom">'+contact
+   +'<div class="foot">دفترك — حسابات محلك من غير دفتر</div></div>'
+   +'</section>';
+ }).join('');
+ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  +'<title>الجرد — '+esc(shop.name||'المحل')+'</title><style>'+printCSS()
+  +'</style></head><body>'+body+'</body></html>';
+}
+function ensureNav(){
+ var nav=document.getElementById('main-nav');if(!nav)return;
+ if(!document.getElementById('view-stocktake')){
+  var sec=document.createElement('section');
+  sec.className='view';sec.id='view-stocktake';
+  sec.innerHTML='<div id="stocktake-body"></div>';
+  document.querySelector('main').appendChild(sec);
+ }
+ var btn=nav.querySelector('[data-view="stocktake"]');
+ if(!btn){
+  btn=document.createElement('button');
+  btn.className='nav-btn';btn.dataset.view='stocktake';
+  btn.innerHTML='<svg class="ic"><use href="#i-box"/></svg>الجرد';
+  var ref=nav.querySelector('[data-view="customers"]')||nav.querySelector('[data-view="settings"]');
+  if(ref)nav.insertBefore(btn,ref);else nav.appendChild(btn);
+  btn.addEventListener('click',function(){setTimeout(render,0)});
+ }
+ /* الصيدلية قائمتها خاصة: زرار الجرد يظهر فيها بعلامة data-ph،
+    وبره الصيدلية العلامة تتشال عشان ما يختفيش من القائمة العامة */
+ if(trade()==='pharmacy')btn.setAttribute('data-ph','goto');
+ else btn.removeAttribute('data-ph');
+ /* الجرد بيتبني بعد applyRole، فصلاحية العامل تتظبط هنا:
+    الجرد تبع صلاحية المخزون (أو مخزون الصيدلية) زي شاشة المخزون */
+ if(sessionStorage.getItem('daftarak_role')==='worker'){
+  var allowed=false;
+  try{
+   var d=JSON.parse(localStorage.getItem('daftarak_v2')||'{}');
+   var wid=sessionStorage.getItem('daftarak_worker_id');
+   var wk=(d.workers||[]).filter(function(x){return x.id===wid})[0];
+   var perms=(wk&&wk.perms)||{};
+   allowed=!!(perms.inventory||perms.phStock);
+  }catch(e){}
+  btn.style.display=allowed?'':'none';
+ }
+}
+function init(){
+ ensureNav();
+ if(typeof window.showView==='function'&&!window.__stocktakeShowWrapped){
+  window.__stocktakeShowWrapped=true;
+  var _showView=window.showView;
+  window.showView=function(v){
+   var r=_showView.apply(this,arguments);
+   if(v==='stocktake')render();
+   return r;
+  };
+ }
+ setInterval(function(){
+  ensureNav();
+  var sec=document.getElementById('view-stocktake');
+  if(sec&&sec.classList.contains('on')){
+   var a=document.activeElement;
+   var typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');
+   if(!typing&&!document.querySelector('#modal.open,.modal-overlay')&&signature()!==lastSig)render();
+  }
+ },1500);
+}
+window.daftarakStocktake={render:render,printHTML:printHTML,items:items,summary:function(){return summary(items())}};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+})();
+</script>
 </body>
 </html>
