@@ -29,6 +29,35 @@ app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
+const STORE_KEYS = ['daftarak-state-v1', 'daftarak_auto_backup', 'daftarak_supplier_invoices'];
+const storeFile = (key) => path.join(app.getPath('userData'), key + '.json');
+ipcMain.on('daftarak:store-read', (event, key) => {
+  event.returnValue = null;
+  if (!STORE_KEYS.includes(key)) return;
+  for (const f of [storeFile(key), storeFile(key) + '.bak']) {
+    try {
+      const text = fs.readFileSync(f, 'utf8');
+      JSON.parse(text);
+      event.returnValue = text;
+      return;
+    } catch (e) {}
+  }
+});
+ipcMain.on('daftarak:store-write', (event, key, value) => {
+  event.returnValue = false;
+  if (!STORE_KEYS.includes(key)) return;
+  try {
+    const file = storeFile(key);
+    const fd = fs.openSync(file + '.tmp', 'w');
+    fs.writeFileSync(fd, String(value), 'utf8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak');
+    fs.renameSync(file + '.tmp', file);
+    event.returnValue = true;
+  } catch (e) {}
+});
+
 ipcMain.handle('daftarak:save-pdf', async (event, html, filename) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showSaveDialog(parent, {
