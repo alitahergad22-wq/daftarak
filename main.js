@@ -29,7 +29,8 @@ app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
-const STORE_KEYS = ['daftarak-state-v1', 'daftarak_auto_backup', 'daftarak_supplier_invoices'];
+const STORE_KEYS = ['daftarak-state-v1', 'daftarak_auto_backup', 'daftarak_supplier_invoices', 'daftarak_device', 'daftarak_first', 'daftarak_license'];
+const JSON_STORE_KEYS = ['daftarak-state-v1', 'daftarak_auto_backup', 'daftarak_supplier_invoices', 'daftarak_license'];
 const storeFile = (key) => path.join(app.getPath('userData'), key + '.json');
 ipcMain.on('daftarak:store-read', (event, key) => {
   event.returnValue = null;
@@ -37,7 +38,7 @@ ipcMain.on('daftarak:store-read', (event, key) => {
   for (const f of [storeFile(key), storeFile(key) + '.bak']) {
     try {
       const text = fs.readFileSync(f, 'utf8');
-      JSON.parse(text);
+      if (JSON_STORE_KEYS.includes(key)) JSON.parse(text);
       event.returnValue = text;
       return;
     } catch (e) {}

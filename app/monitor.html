@@ -238,7 +238,7 @@ async function loadAll(){
  if(d.syncId)rows=rows.filter(function(i){return i._sync===d.syncId});
  rows=rows.slice(0,50);
  document.getElementById('invoices').innerHTML=rows.length?rows.map(function(i){
-  return '<div class="row"><span>فاتورة '+esc(i.no)+' — '+esc(i.customerName)+'<br><span class="muted">'+esc(String(i.date).slice(0,16).replace('T',' '))+'</span></span><b>'+money(i.total)+(i.remaining>0?'<br><span class="low">باقي '+money(i.remaining)+'</span>':'')+'</b></div>';
+  return '<div class="row"><span>فاتورة '+esc(i.no)+' — '+esc(i.customerName)+'<br><span class="muted">'+esc(String(i.date).slice(0,16).replace('T',' '))+'</span></span><b>'+money(i.total)+(i.returnedTotal>0?'<br><span class="low">مرتجع '+money(i.returnedTotal)+'</span>':'')+(i.remaining>0?'<br><span class="low">باقي '+money(i.remaining)+'</span>':'')+'</b></div>';
  }).join(''):'<p class="muted">لسه مفيش فواتير مرفوعة.</p>';
 }
 function norm(v){return String(v==null?'':v).toLowerCase()
