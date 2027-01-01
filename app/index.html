@@ -10377,18 +10377,32 @@ async function syncNow(manual){
  try{
   var devRef=db.collection('shops').doc(user.uid).collection('devices').doc(deviceId());
   var cur=(window.daftarakCurrencyName?window.daftarakCurrencyName():'جنيه');
-  await devRef.set({deviceId:deviceId(),shopName:(s.shop&&s.shop.name)||'محلي',trade:(s.shop&&s.shop.trade)||'',country:(s.shop&&s.shop.country)||'EG',currency:cur,ownerEmail:user.email||'',summary:summaryOf(s),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAtMs:Date.now()},{merge:true});
+  var syncId=Date.now();
+  await devRef.set({deviceId:deviceId(),shopName:(s.shop&&s.shop.name)||'محلي',trade:(s.shop&&s.shop.trade)||'',country:(s.shop&&s.shop.country)||'EG',currency:cur,ownerEmail:user.email||'',summary:summaryOf(s),syncId:syncId,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAtMs:syncId},{merge:true});
   var manifest=c.manifest||{items:[],invoices:[]};
   var jobs=[];
-  [['items',(window.daftarakVisibleItems?window.daftarakVisibleItems(s):(s.items||[])),function(r){return itemDoc(r,s)}],['invoices',(s.invoices||[]).filter(function(i){return i.status!=='cancelled'}),invDoc]].forEach(function(spec){
-   var name=spec[0],rows=spec[1],fn=spec[2];
+  var specs=[['items',(window.daftarakVisibleItems?window.daftarakVisibleItems(s):(s.items||[])),function(r){return itemDoc(r,s)}],['invoices',(s.invoices||[]).filter(function(i){return i.status!=='cancelled'}),invDoc]];
+  for(var si=0;si<specs.length;si++){
+   var name=specs[si][0],rows=specs[si][1],fn=specs[si][2];
    var ids=rows.map(function(r){return String(r.id)});
-   var removed=(manifest[name]||[]).filter(function(id){return ids.indexOf(id)<0});
-   var ops=rows.map(function(r){return{type:'set',ref:devRef.collection(name).doc(String(r.id)),data:fn(r)}})
+   /* ما نعتمدش على قائمة الجهاز المحلية بس: لو المحل اتمسح واتعمل محل جديد على نفس
+      الجهاز، القائمة بتتمسح وأصناف المحل القديم بتفضل على السيرفر وتظهر في الموبايل.
+      نقرأ اللي على السيرفر فعلًا ونمسح أي حاجة مش موجودة في المحل الحالي. */
+   var existing=[];
+   try{var snap=await devRef.collection(name).get();snap.forEach(function(d){existing.push(d.id)})}catch(e){}
+   var removed=(manifest[name]||[]).concat(existing).filter(function(id,ix,all){return ids.indexOf(id)<0&&all.indexOf(id)===ix});
+   var ops=rows.map(function(r){var data=fn(r);data._sync=syncId;return{type:'set',ref:devRef.collection(name).doc(String(r.id)),data:data}})
      .concat(removed.map(function(id){return{type:'del',ref:devRef.collection(name).doc(id)}}));
    chunks(ops,400).forEach(function(part){jobs.push(part)});
    manifest[name]=ids;
-  });
+  }
+  /* عدّ جرد أصناف محل قديم ما يفضلش على السيرفر كمان */
+  try{
+   var curIds={};specs[0][1].forEach(function(r){curIds[String(r.id)]=1});
+   var stkSnap=await devRef.collection('stocktake').get(),stkDel=[];
+   stkSnap.forEach(function(d){if(!curIds[d.id])stkDel.push({type:'del',ref:devRef.collection('stocktake').doc(d.id)})});
+   chunks(stkDel,400).forEach(function(part){jobs.push(part)});
+  }catch(e){}
   for(var j=0;j<jobs.length;j++){
    var batch=db.batch();
    jobs[j].forEach(function(op){if(op.type==='set')batch.set(op.ref,op.data);else batch.delete(op.ref)});

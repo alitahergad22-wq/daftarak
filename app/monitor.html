@@ -30,6 +30,13 @@ table.stk tr:nth-child(even) td{background:#faf6ea}
 .stk-diff.good{color:#15803d}.stk-diff.muted{color:#4d5f53;font-weight:700}
 .chip{width:auto;padding:9px 14px;border-radius:999px;background:#eee;color:#17251c;font-size:15px}
 .chip.on{background:#14663c;color:#fff}
+.layout{display:grid;grid-template-columns:158px 1fr;gap:14px;align-items:start}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
+.side button{width:100%;background:#fffdf7;color:#17251c;border:1.5px solid #ddd3b8;text-align:right;padding:16px 14px;border-radius:14px;font-size:17px}
+.side button.on{background:#14663c;color:#fff;border-color:#14663c}
+.side button .sub{display:block;font-size:13px;font-weight:700;opacity:.75;margin-top:4px}
+.pane{display:none}.pane.on{display:block}
+@media(max-width:640px){body{padding:10px}.layout{grid-template-columns:104px 1fr;gap:10px}.side button{font-size:15px;padding:13px 10px}.side button .sub{font-size:11px}}
 </style></head><body>
 <h1>📱 دفترك — مراقبة المحل</h1>
 <div class="card" id="login">
@@ -48,10 +55,20 @@ table.stk tr:nth-child(even) td{background:#faf6ea}
  <div class="card"><b id="shop"></b><div class="muted" id="updated"></div>
  <button class="alt" id="refresh" style="width:100%">تحديث</button>
  <button id="logout" style="width:100%;margin-top:8px;background:#eee;color:#17251c">تسجيل خروج</button></div>
+ <div class="layout">
+ <nav class="side" aria-label="أقسام صفحة المراقبة">
+  <button type="button" id="tab-monitor" class="on">📱 مراقبة المحل<span class="sub">المبيعات والمخزون والفواتير</span></button>
+  <button type="button" id="tab-stocktake">📋 الجرد<span class="sub">عدّ الأصناف من الموبايل</span></button>
+ </nav>
+ <div>
+ <section class="pane on" id="pane-monitor">
  <div class="grid" id="stats"></div>
  <div class="card"><h2>🔎 المخزون</h2>
  <input id="q" placeholder="ابحث بالاسم أو رقم الصنف أو الباركود">
  <div id="items"></div></div>
+ <div class="card"><h2>🧾 آخر الفواتير</h2><div id="invoices"></div></div>
+ </section>
+ <section class="pane" id="pane-stocktake">
  <div class="card"><h2>📋 الجرد</h2>
  <p class="muted" style="margin-top:0">كل الأصناف اللي على الجهاز، وجنب كل صنف الكمية اللي على الجهاز. اكتب الكمية الموجودة في المحل فعلًا وانت واقف، وهيبان الفرق على طول، والعد هيوصل لقسم «الجرد» في البرنامج على الكمبيوتر تلقائي. الجرد عدّ ومقارنة بس، ما بيغيرش كميات الجهاز.</p>
  <div id="stk-sources" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
@@ -61,7 +78,9 @@ table.stk tr:nth-child(even) td{background:#faf6ea}
  <p class="muted" id="stk-note"></p>
  <p id="stk-status" style="font-weight:800"></p>
  <button id="stk-clear" style="width:100%;background:#eee;color:#17251c">مسح الكميات الفعلية وبدء عدّ جديد</button></div>
- <div class="card"><h2>🧾 آخر الفواتير</h2><div id="invoices"></div></div>
+ </section>
+ </div>
+ </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -162,6 +181,17 @@ document.getElementById('logout').onclick=async function(){
  document.getElementById('pass').value='';
  showLogin('');
 };
+function showPane(which){
+ var stk=which==='stocktake';
+ document.getElementById('pane-monitor').classList.toggle('on',!stk);
+ document.getElementById('pane-stocktake').classList.toggle('on',stk);
+ document.getElementById('tab-monitor').classList.toggle('on',!stk);
+ document.getElementById('tab-stocktake').classList.toggle('on',stk);
+ try{localStorage.setItem('daftarak_monitor_pane',stk?'stocktake':'monitor')}catch(e){}
+}
+document.getElementById('tab-monitor').onclick=function(){showPane('monitor')};
+document.getElementById('tab-stocktake').onclick=function(){showPane('stocktake')};
+try{if(localStorage.getItem('daftarak_monitor_pane')==='stocktake')showPane('stocktake')}catch(e){}
 document.getElementById('refresh').onclick=function(){loadAll()};
 document.getElementById('q').oninput=function(){renderItems(this.value)};
 document.getElementById('stk-q').oninput=function(){renderStocktake()};
@@ -193,6 +223,9 @@ async function loadAll(){
   [['مبيعات النهارده',money(s.todaySales)],['ربح النهارده',money(s.todayProfit)],['الخزنة',money(s.cash)],['آجل عند العملاء',money(s.receivables)],['للموردين',money(s.payables)],['أصناف ناقصة',s.lowCount||0]]
   .map(function(x){return '<div class="stat"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('');
  var is=await ref.collection('items').get();items=[];is.forEach(function(x){var v=x.data();v.id=x.id;items.push(v)});
+ /* أصناف محل قديم ممكن تفضل على السيرفر لو المحل اتمسح واتعمل محل جديد على نفس الجهاز:
+    نعرض أصناف آخر رفع من البرنامج بس، مش كل اللي على السيرفر. */
+ if(d.syncId)items=items.filter(function(i){return i._sync===d.syncId});
  items.forEach(function(i){i.id=i.id||''});
  items.sort(function(a,b){
   var c=String(a.cat||'').localeCompare(String(b.cat||''),'ar');if(c)return c;
@@ -200,8 +233,10 @@ async function loadAll(){
   return (a.code||0)-(b.code||0)});
  renderItems(document.getElementById('q').value);
  await loadStocktake(ref);
- var iv=await ref.collection('invoices').orderBy('date','desc').limit(50).get();
+ var iv=await ref.collection('invoices').orderBy('date','desc').get();
  var rows=[];iv.forEach(function(x){rows.push(x.data())});
+ if(d.syncId)rows=rows.filter(function(i){return i._sync===d.syncId});
+ rows=rows.slice(0,50);
  document.getElementById('invoices').innerHTML=rows.length?rows.map(function(i){
   return '<div class="row"><span>فاتورة '+esc(i.no)+' — '+esc(i.customerName)+'<br><span class="muted">'+esc(String(i.date).slice(0,16).replace('T',' '))+'</span></span><b>'+money(i.total)+(i.remaining>0?'<br><span class="low">باقي '+money(i.remaining)+'</span>':'')+'</b></div>';
  }).join(''):'<p class="muted">لسه مفيش فواتير مرفوعة.</p>';
