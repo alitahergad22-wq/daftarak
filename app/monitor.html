@@ -33,15 +33,19 @@ table.stk tr:nth-child(even) td{background:#faf6ea}
 </style></head><body>
 <h1>📱 دفترك — مراقبة المحل</h1>
 <div class="card" id="login">
- <p>سجل دخولك بنفس حساب المراقبة اللي عملته في البرنامج على الكمبيوتر.</p>
- <input id="email" type="email" placeholder="الإيميل">
- <input id="pass" type="password" placeholder="كلمة المرور">
+ <p>اكتب <b>رقم الجهاز</b> والإيميل وكلمة السر بتوع حساب المراقبة اللي عملته في البرنامج على الكمبيوتر، عشان تفتح المحل صاحب رقم الجهاز ده بس.</p>
+ <label style="font-weight:900">رقم الجهاز
+ <input id="device-id" type="text" placeholder="DFT-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="direction:ltr;text-align:center;font-weight:900;letter-spacing:1px"></label>
+ <p class="muted" style="margin:2px 0 8px">رقم الجهاز هتلاقيه مكتوب في قسم «ربط الموبايل» في البرنامج على الكمبيوتر، وفي شاشة دخول البرنامج.</p>
+ <label style="font-weight:900">الإيميل
+ <input id="email" type="email" placeholder="الإيميل" autocomplete="username"></label>
+ <label style="font-weight:900">كلمة السر
+ <input id="pass" type="password" placeholder="كلمة السر" autocomplete="current-password"></label>
  <button id="go" style="width:100%">دخول</button>
  <p id="msg" class="low"></p>
 </div>
 <div id="main" style="display:none">
  <div class="card"><b id="shop"></b><div class="muted" id="updated"></div>
- <select id="device" style="display:none"></select>
  <button class="alt" id="refresh" style="width:100%">تحديث</button>
  <button id="logout" style="width:100%;margin-top:8px;background:#eee;color:#17251c">تسجيل خروج</button></div>
  <div class="grid" id="stats"></div>
@@ -64,31 +68,118 @@ table.stk tr:nth-child(even) td{background:#faf6ea}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 var CFG={apiKey:"AIzaSyClgj68gpa8Vm1OhukLsQUiNpLWb34UBLY",authDomain:"daftarak-25ba3.firebaseapp.com",projectId:"daftarak-25ba3",storageBucket:"daftarak-25ba3.firebasestorage.app",messagingSenderId:"863546158834",appId:"1:863546158834:web:7930a99135f7c60181aa6b"};
-var auth=null,db=null,uid=null,dev=null,items=[],cur='جنيه',country='EG',trade='',counts={},stkSources={manual:true,order:true,imported:true},stkTimers={};
+var auth=null,db=null,uid=null,dev=null,items=[],cur='جنيه',country='EG',trade='',counts={},stkSources={manual:true,order:true,imported:true},stkTimers={},pendingDev=null,verifying=false;
 if(typeof firebase==='undefined'){document.getElementById('msg').textContent='مفيش إنترنت أو مكتبة Firebase ما اتحملتش، اتأكد من النت وحدّث الصفحة.';}
 else{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function money(n){var d=country==='OM'?3:2,f=Math.pow(10,d);return (Math.round((+n||0)*f)/f).toLocaleString(d===3?'en-US':'ar-EG',{minimumFractionDigits:d===3?3:0,maximumFractionDigits:d})+' '+cur}
-document.getElementById('go').onclick=function(){
- if(!auth){document.getElementById('msg').textContent='مفيش إنترنت، اتأكد من النت وحدّث الصفحة.';return;}
- auth.signInWithEmailAndPassword(document.getElementById('email').value.trim(),document.getElementById('pass').value)
- .catch(function(e){document.getElementById('msg').textContent='الدخول ما تمش، راجع الإيميل وكلمة المرور والإنترنت.'});
+function normDevice(v){
+ var d=String(v||'').trim().toUpperCase()
+  .replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)})
+  .replace(/[\s_]+/g,'');
+ if(/^DFT[A-Z0-9]{6}$/.test(d))d='DFT-'+d.slice(3);
+ return d;
+}
+function rememberedDevice(){try{return normDevice(localStorage.getItem('daftarak_monitor_device')||'')}catch(e){return ''}}
+function rememberLogin(devId,email){
+ try{
+  localStorage.setItem('daftarak_monitor_device',devId);
+  if(email)localStorage.setItem('daftarak_monitor_email',email);
+ }catch(e){}
+}
+function showLogin(msg){
+ document.getElementById('login').style.display='block';
+ document.getElementById('main').style.display='none';
+ if(msg!=null)document.getElementById('msg').textContent=msg;
+}
+function prefillLogin(){
+ var d=rememberedDevice(),e='';
+ try{e=localStorage.getItem('daftarak_monitor_email')||''}catch(err){}
+ if(d)document.getElementById('device-id').value=d;
+ if(e&&!document.getElementById('email').value)document.getElementById('email').value=e;
+}
+prefillLogin();
+async function verifyDevice(devId){
+ if(verifying||!uid||!db)return;
+ verifying=true;
+ try{
+  var doc=await db.collection('shops').doc(uid).collection('devices').doc(devId).get();
+  if(!doc.exists){
+   pendingDev=null;dev=null;
+   var bad='رقم الجهاز ده غلط أو مش مربوط بالحساب ده. اتأكد من رقم الجهاز من قسم «ربط الموبايل» في البرنامج على الكمبيوتر وحاول تاني.';
+   if(auth)await auth.signOut();
+   showLogin(bad);
+   return;
+  }
+  dev=devId;pendingDev=null;
+  rememberLogin(devId,auth&&auth.currentUser?auth.currentUser.email:'');
+  document.getElementById('msg').textContent='';
+  document.getElementById('login').style.display='none';
+  document.getElementById('main').style.display='block';
+  await loadAll();
+ }catch(e){
+  pendingDev=null;
+  showLogin('ما قدرناش نتأكد من رقم الجهاز، راجع الإنترنت وحاول تاني.');
+ }finally{verifying=false}
+}
+document.getElementById('go').onclick=async function(){
+ var msg=document.getElementById('msg');
+ if(!auth){msg.textContent='مفيش إنترنت، اتأكد من النت وحدّث الصفحة.';return;}
+ var devId=normDevice(document.getElementById('device-id').value);
+ document.getElementById('device-id').value=devId;
+ if(!/^DFT-[A-Z0-9]{6}$/.test(devId)){
+  msg.textContent='اكتب رقم الجهاز صح زي ما هو مكتوب في البرنامج: DFT-XXXXXX';
+  document.getElementById('device-id').focus();return;
+ }
+ var email=document.getElementById('email').value.trim();
+ var pass=document.getElementById('pass').value;
+ if(!email||!pass){msg.textContent='اكتب رقم الجهاز والإيميل وكلمة السر كلهم عشان تدخل.';return;}
+ msg.textContent='لحظة، بنتأكد من رقم الجهاز والحساب…';
+ pendingDev=devId;
+ try{
+  if(auth.currentUser&&String(auth.currentUser.email||'').toLowerCase()===email.toLowerCase()){
+   var cred=firebase.auth.EmailAuthProvider.credential(email,pass);
+   await auth.currentUser.reauthenticateWithCredential(cred);
+   uid=auth.currentUser.uid;
+   await verifyDevice(devId);
+  }else{
+   if(auth.currentUser)await auth.signOut();
+   await auth.signInWithEmailAndPassword(email,pass);
+   /* onAuthStateChanged هيتحقق من رقم الجهاز قبل ما يعرض أي بيانات */
+  }
+ }catch(e){
+  pendingDev=null;
+  msg.textContent='الدخول ما تمش، راجع الإيميل وكلمة السر والإنترنت.';
+ }
 };
-document.getElementById('logout').onclick=function(){if(auth)auth.signOut()};
+document.getElementById('pass').addEventListener('keydown',function(e){
+ if(e.key==='Enter')document.getElementById('go').click();
+});
+document.getElementById('logout').onclick=async function(){
+ dev=null;pendingDev=null;items=[];counts={};
+ if(auth)await auth.signOut();
+ prefillLogin();
+ document.getElementById('pass').value='';
+ showLogin('');
+};
 document.getElementById('refresh').onclick=function(){loadAll()};
 document.getElementById('q').oninput=function(){renderItems(this.value)};
 document.getElementById('stk-q').oninput=function(){renderStocktake()};
 document.getElementById('stk-clear').onclick=clearStocktake;
-document.getElementById('device').onchange=function(){dev=this.value;loadAll()};
 if(auth)auth.onAuthStateChanged(async function(u){
- document.getElementById('login').style.display=u?'none':'block';
- document.getElementById('main').style.display=u?'block':'none';
- if(!u)return;uid=u.uid;
- var snap=await db.collection('shops').doc(uid).collection('devices').get();
- var sel=document.getElementById('device');sel.innerHTML='';
- snap.forEach(function(d){var o=document.createElement('option');o.value=d.id;o.textContent=(d.data().shopName||d.id)+' — '+d.id;sel.appendChild(o)});
- if(!snap.size){document.getElementById('shop').textContent='لسه مفيش محل مربوط بالحساب ده. افتح البرنامج على الكمبيوتر، من الإعدادات سجل دخول المراقبة ودوس «ارفع دلوقتي».';return}
- sel.style.display=snap.size>1?'block':'none';dev=sel.value;loadAll();
+ if(!u){uid=null;if(!pendingDev)showLogin();return}
+ uid=u.uid;
+ if(document.getElementById('email').value.trim()==='')document.getElementById('email').value=u.email||'';
+ /* ما نفتحش محل لوحدنا بجلسة قديمة ورقم جهاز متفتكر:
+    صاحب المحل يكتب رقم الجهاز والإيميل وكلمة السر ويدوس دخول كل مرة يفتح الصفحة،
+    عشان ما يفتحش محل قديم بالغلط. رقم الجهاز والإيميل بيتمّلوا جاهزين بس. */
+ if(pendingDev&&/^DFT-[A-Z0-9]{6}$/.test(pendingDev)){
+  document.getElementById('device-id').value=pendingDev;
+  await verifyDevice(pendingDev);
+ }else{
+  prefillLogin();
+  showLogin('اكتب رقم جهاز المحل والإيميل وكلمة السر عشان تفتح المحل ده بس.');
+ }
 });
 async function loadAll(){
  if(!uid||!dev)return;
