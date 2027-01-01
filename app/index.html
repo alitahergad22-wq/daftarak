@@ -923,6 +923,18 @@ var TRADES = {
       ["شاش طبي معقم","إكسسوارات","قطعة",8,12,100,20,{drugBarcode:"6221001000073",stripsPerBox:1,actives:[],isAccessory:true,batches:[{batch:"",expiry:"2028-06-30",strips:100}]}],
       ["قطن طبي 100 جم","إكسسوارات","قطعة",15,22,60,10,{drugBarcode:"6221001000080",stripsPerBox:1,actives:[],isAccessory:true,batches:[{batch:"",expiry:"2028-06-30",strips:60}]}]
     ]},
+  publishing:{name:"دار النشر",desc:"كتب ومطبوعات وتوزيع",icon:"i-notebook",color:"#7c2d3e",
+    cats:["روايات","أدب وشعر","فكر وتاريخ","أطفال وناشئة","تعليم ومراجع","عام"],
+    items:[
+      ["أولاد حارتنا","روايات","نسخة",90,140,25,5],
+      ["رجال في الشمس","روايات","نسخة",70,110,18,5],
+      ["مدن الملح","روايات","نسخة",160,240,12,3],
+      ["عزازيل","روايات","نسخة",95,150,20,5],
+      ["ديوان المتنبي","أدب وشعر","نسخة",120,180,15,3],
+      ["مقدمة ابن خلدون","فكر وتاريخ","نسخة",140,210,10,3],
+      ["حكايات قبل النوم","أطفال وناشئة","نسخة",45,75,40,10],
+      ["قواعد اللغة العربية","تعليم ومراجع","نسخة",80,125,22,5]
+    ]},
   general:{name:"محل عام",desc:"أي نشاط تجاري",icon:"i-store",color:"#15803d",
     cats:["عام","أصناف أساسية","لوازم"],
     items:[
@@ -2735,17 +2747,17 @@ function invoiceA4HTML(inv){
       isTax&&inv.customerTaxNumber?'<strong>الرقم الضريبي للعميل:</strong> '+esc(inv.customerTaxNumber):""
     ],[
       '<strong>طريقة الدفع:</strong> '+esc(inv.method||"نقدي"),
-      '<strong>المدفوع:</strong> '+money(inv.paid,inv.country),
-      inv.remaining>0?'<strong>الباقي آجل:</strong> '+money(inv.remaining,inv.country):'<strong>الحساب خالص</strong>'
+      '<strong>المدفوع:</strong> '+fmtMoney(inv.paid,inv.country),
+      inv.remaining>0?'<strong>الباقي آجل:</strong> '+fmtMoney(inv.remaining,inv.country):'<strong>الحساب خالص</strong>'
     ]);
   var finalHTML='<div class="sums">'
-    +'<div class="sum-row"><span>المجموع قبل الخصم والضريبة</span><span>'+money(inv.subtotal,inv.country)+'</span></div>'
-    +(inv.discount?'<div class="sum-row"><span>الخصم</span><span>− '+money(inv.discount,inv.country)+'</span></div>':"")
-    +(isTax?'<div class="sum-row"><span>المبلغ الخاضع للضريبة</span><span>'+money(inv.taxableTotal!=null?inv.taxableTotal:(inv.total-(inv.taxAmount||0)),inv.country)+'</span></div>'
-      +'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((inv.taxRate||country.taxRate)*100)+'%</span><span>'+money(inv.taxAmount||0,inv.country)+'</span></div>':"")
+    +'<div class="sum-row"><span>المجموع قبل الخصم والضريبة</span><span>'+fmtMoney(inv.subtotal,inv.country)+'</span></div>'
+    +(inv.discount?'<div class="sum-row"><span>الخصم</span><span>− '+fmtMoney(inv.discount,inv.country)+'</span></div>':"")
+    +(isTax?'<div class="sum-row"><span>المبلغ الخاضع للضريبة</span><span>'+fmtMoney(inv.taxableTotal!=null?inv.taxableTotal:(inv.total-(inv.taxAmount||0)),inv.country)+'</span></div>'
+      +'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((inv.taxRate||country.taxRate)*100)+'%</span><span>'+fmtMoney(inv.taxAmount||0,inv.country)+'</span></div>':"")
     +'<div class="sum-row total"><span>الإجمالي'+(isTax?" شامل الضريبة":"")+'</span><span>'+money(inv.total,inv.country)+'</span></div>'
-    +'<div class="sum-row"><span>المدفوع</span><span>'+money(inv.paid,inv.country)+'</span></div>'
-    +(inv.remaining>0?'<div class="sum-row"><span>الباقي آجل</span><span>'+money(inv.remaining,inv.country)+'</span></div>':"")
+    +'<div class="sum-row"><span>المدفوع</span><span>'+fmtMoney(inv.paid,inv.country)+'</span></div>'
+    +(inv.remaining>0?'<div class="sum-row"><span>الباقي آجل</span><span>'+fmtMoney(inv.remaining,inv.country)+'</span></div>':"")
     +'</div>'
     +'<div class="codes"><div class="code">'+ean13SVG(inv.no,"باركود رقم الفاتورة",162)
     +'<div class="muted">باركود رقم الفاتورة '+serial+'</div></div>'
@@ -2756,8 +2768,8 @@ function invoiceA4HTML(inv){
   var body=pages.map(function(pageLines,pageIdx){
     var rows=pageLines.map(function(l,i){
       return '<tr><td>'+(startIdx+i+1)+'</td><td class="item">'+esc(l.name)+'</td>'
-        +'<td>'+fmt(l.qty)+' '+esc(l.unit||"")+'</td><td>'+money(l.price,inv.country)+'</td>'
-        +'<td><strong>'+money(l.qty*l.price,inv.country)+'</strong></td></tr>';
+        +'<td>'+fmt(l.qty)+' '+esc(l.unit||"")+'</td><td>'+fmtMoney(l.price,inv.country)+'</td>'
+        +'<td><strong>'+fmtMoney(l.qty*l.price,inv.country)+'</strong></td></tr>';
     }).join("");
     startIdx+=pageLines.length;
     var header=a4HeaderHTML(state.shop.name,"رقم الفاتورة",serial,inv.date,
@@ -9303,11 +9315,11 @@ function quoteA4HTML(q){
       q.note?'<strong>ملحوظة:</strong> '+esc(q.note):''
     ]);
   var finalHTML='<div class="sums">'
-    +'<div class="sum-row"><span>المجموع قبل الخصم والضريبة</span><span>'+money(q.subtotal,q.country)+'</span></div>'
-    +(q.discount?'<div class="sum-row"><span>الخصم</span><span>− '+money(q.discount,q.country)+'</span></div>':'')
-    +(q.taxAmount?'<div class="sum-row"><span>المبلغ الخاضع للضريبة</span><span>'+money(q.taxableTotal,q.country)+'</span></div>'
-      +'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((q.taxRate||country.taxRate)*100)+'%</span><span>'+money(q.taxAmount,q.country)+'</span></div>':'')
-    +(q.deliveryFee?'<div class="sum-row"><span>الدليفري</span><span>'+money(q.deliveryFee,q.country)+'</span></div>':'')
+    +'<div class="sum-row"><span>المجموع قبل الخصم والضريبة</span><span>'+fmtMoney(q.subtotal,q.country)+'</span></div>'
+    +(q.discount?'<div class="sum-row"><span>الخصم</span><span>− '+fmtMoney(q.discount,q.country)+'</span></div>':'')
+    +(q.taxAmount?'<div class="sum-row"><span>المبلغ الخاضع للضريبة</span><span>'+fmtMoney(q.taxableTotal,q.country)+'</span></div>'
+      +'<div class="sum-row"><span>ضريبة القيمة المضافة '+Math.round((q.taxRate||country.taxRate)*100)+'%</span><span>'+fmtMoney(q.taxAmount,q.country)+'</span></div>':'')
+    +(q.deliveryFee?'<div class="sum-row"><span>الدليفري</span><span>'+fmtMoney(q.deliveryFee,q.country)+'</span></div>':'')
     +'<div class="sum-row total"><span>الإجمالي'+(q.taxAmount?' شامل الضريبة':'')+'</span><span>'+money(q.total,q.country)+'</span></div>'
     +'</div>'
     +'<div class="note">ده عرض سعر بس، مش فاتورة بيع — ومش بيخصم من المخزون ولا بيسجل دين على العميل.</div>';
@@ -9317,8 +9329,8 @@ function quoteA4HTML(q){
   var body=pages.map(function(pageLines,pageIdx){
     var rows=pageLines.map(function(l,i){
       return '<tr><td>'+(startIdx+i+1)+'</td><td class="item">'+esc(l.name)+'</td>'
-        +'<td>'+fmt(l.qty)+' '+esc(l.unit||'')+'</td><td>'+money(l.price,q.country)+'</td>'
-        +'<td><strong>'+money(l.qty*l.price-(l.discount||0),q.country)+'</strong></td></tr>';
+        +'<td>'+fmt(l.qty)+' '+esc(l.unit||'')+'</td><td>'+fmtMoney(l.price,q.country)+'</td>'
+        +'<td><strong>'+fmtMoney(l.qty*l.price-(l.discount||0),q.country)+'</strong></td></tr>';
     }).join('');
     startIdx+=pageLines.length;
     var header=a4HeaderHTML(s.shop.name,'رقم عرض السعر',serial,q.date,
@@ -11379,6 +11391,515 @@ window.daftarakDialect={get:dialect,set:setDialect,isFusha:isFusha,
  translate:translateText,apply:applyDialect,refreshLogo:refreshLogoPreview};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
+})();
+</script>
+
+<style>
+/* ===== دفترك 2.2.8: دار النشر ===== */
+body.trade-publishing{font-size:15px}
+body.trade-publishing.pub-paper{--bg:#f7f2e7;--panel:#fffdf7;--panel2:#f3ecdc;--ink:#2b2118;--muted:#7a6a58;--line:#e3d7bf;--accent:#7c2d3e;--accent-soft:#7c2d3e1a;--sidebar:#3d2b23;--sidebar-ink:#f3e9d7}
+body.trade-publishing.pub-dark{--bg:#101623;--panel:#182136;--panel2:#1f2a44;--ink:#f2ead8;--muted:#b8b0a0;--line:#2e3a56;--accent:#c9a24b;--accent-soft:#c9a24b22;--sidebar:#0b1120;--sidebar-ink:#e8dfc9}
+body.trade-publishing .nav-btn{min-height:40px;padding:7px 12px;font-size:.95rem;border-radius:9px}
+body.trade-publishing.pub-paper .nav-btn.on{background:#7c2d3e;color:#fff}
+body.trade-publishing.pub-dark .nav-btn.on{background:#c9a24b;color:#101623}
+body.trade-publishing .nav-group{display:none}
+body.trade-publishing .panel{border-radius:12px;padding:16px}
+body.trade-publishing .btn{padding:8px 14px;font-size:.95rem;border-radius:9px}
+body.trade-publishing .btn.big{padding:10px 16px;font-size:1rem}
+body.trade-publishing .stat .v{font-size:1.35rem}
+body.trade-publishing h3{font-size:1.05rem}
+body.trade-publishing #view-pos .pos-grid{grid-template-columns:repeat(5,1fr);gap:10px;max-height:max(300px,calc(100vh - 210px))}
+@media(max-width:1100px){body.trade-publishing #view-pos .pos-grid{grid-template-columns:repeat(3,1fr)}}
+body.trade-publishing .pub-book{display:flex;flex-direction:column;gap:4px;text-align:right;align-items:stretch;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;color:var(--ink)}
+body.trade-publishing .pub-book:hover{border-color:var(--accent)}
+body.trade-publishing .pub-cover{height:104px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px;text-align:center;color:#fffdf5;position:relative;overflow:hidden}
+body.trade-publishing .pub-cover::after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,253,245,.55);border-radius:4px;pointer-events:none}
+body.trade-publishing .pub-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.trade-publishing .pub-cover .ct{font-weight:800;font-size:.92rem;line-height:1.45}
+body.trade-publishing .pub-cover .ca{font-size:.78rem;opacity:.9}
+body.trade-publishing .pub-book .nm{font-weight:800;font-size:.92rem;line-height:1.4}
+body.trade-publishing .pub-book .au{font-size:.8rem;color:var(--muted)}
+body.trade-publishing .pub-book .pr{font-weight:800;color:var(--accent);font-size:.95rem}
+body.trade-publishing .pub-book .av{font-size:.78rem;color:var(--muted)}
+body.trade-publishing .pub-book.out{opacity:.55}
+body.trade-publishing .cart{font-size:.92rem}
+body.trade-publishing .cart h3{font-size:1rem;margin:0 0 10px}
+body.trade-publishing .cart .field{margin-bottom:9px}
+body.trade-publishing .cart label.f{font-size:.85rem}
+body.trade-publishing .cart input,body.trade-publishing .cart select{padding:8px 10px;font-size:.95rem}
+body.trade-publishing .pub-cart-head{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+body.trade-publishing .cart-line{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+body.trade-publishing .cart-line .money{font-weight:800;color:var(--accent)}
+body.trade-publishing .v2-card{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+body.trade-publishing .v2-card.amber,body.trade-publishing .v2-card.red{background:var(--panel2);color:var(--ink)}
+body.trade-publishing .pub-cart-head{font-size:.78rem;color:var(--muted);border-bottom:1px solid var(--line);padding:4px 2px}
+body.trade-publishing .cart-line{padding:7px 2px;border-bottom:1px solid var(--line);border-radius:6px}
+body.trade-publishing .cart-line.pub-sel{background:var(--accent-soft)}
+body.trade-publishing .cart-line .nm{font-size:.92rem}
+body.trade-publishing .qty-ctl button{width:24px;height:24px}
+body.trade-publishing .qty-ctl input{width:44px;padding:4px}
+body.trade-publishing .price-in{width:70px;padding:4px}
+body.trade-publishing .pay-toggle .btn{padding:9px 10px;font-size:.95rem}
+body.trade-publishing .pay-toggle .btn small{font-size:.75rem;font-weight:600}
+body.trade-publishing .sum-row{font-size:.95rem;padding:4px 0}
+body.trade-publishing .sum-row.total{font-size:1.12rem;border-top:1.5px solid var(--accent);padding-top:8px}
+#pub-tools,#pub-sup-tools{display:none;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+body.trade-publishing #pub-tools,body.trade-publishing #pub-sup-tools{display:flex}
+.hk-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hk-row .hk-name{flex:1;min-width:200px;font-weight:700}
+.hk-key{font-family:monospace;direction:ltr;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 12px;font-weight:800;min-width:86px;text-align:center}
+.hk-key.listening{border-color:var(--accent);color:var(--accent)}
+#hk-quick-results .hist-row{cursor:pointer}
+</style>
+<script>
+/* ===== دفترك 2.2.8: دار النشر + اختصارات قابلة للتخصيص + سكانر من أي مكان ===== */
+(function(){
+'use strict';
+function S(){try{return window.state||JSON.parse(localStorage.getItem('daftarak-state-v1')||'null')}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m){if(window.toast)window.toast(m)}
+function trade(){var s=S();return s&&s.shop?s.shop.trade:''}
+function isPub(){return trade()==='publishing'}
+function isPh(){return trade()==='pharmacy'}
+function persistAll(){try{if(window.markDirty)window.markDirty()}catch(e){}}
+
+/* ---------- دار النشر: المود والقائمة ---------- */
+var PUB_NAV=['dashboard','pos','quotes','items','customers','suppliers','cash','daily','reports','employees','checks','permissions','settings'];
+var PUB_LABELS={dashboard:'الرئيسية',pos:'فاتورة بيع',quotes:'عروض الأسعار',items:'المخزون',customers:'العملاء والآجل',suppliers:'الموردون',cash:'الخزينة',daily:'تقرير اليوم',reports:'الفواتير والتقارير',employees:'الموظفون والرواتب',checks:'شيكات وأقساط',permissions:'صلاحيات الموظفين',settings:'الإعدادات'};
+function pubMode(){var s=S();var m=(s&&s.shop&&s.shop.pubMode)||localStorage.getItem('daftarak_pub_mode')||'paper';return m==='dark'?'dark':'paper'}
+function setPubMode(m){m=m==='dark'?'dark':'paper';try{localStorage.setItem('daftarak_pub_mode',m)}catch(e){}
+ var s=S();if(s&&s.shop){s.shop.pubMode=m;persistAll()}applyPub();}
+var prevTrade='';
+function applyPub(){
+ var pub=isPub();
+ document.body.classList.toggle('trade-publishing',pub);
+ document.body.classList.toggle('pub-paper',pub&&pubMode()==='paper');
+ document.body.classList.toggle('pub-dark',pub&&pubMode()==='dark');
+ if(pub&&prevTrade!=='publishing'){
+   /* دار النشر فصحى بروفيشنال: تفعيل الفصحى عند الدخول للمجال، والعميل يقدر يرجعها من الإعدادات */
+   try{if(window.daftarakDialect&&!window.daftarakDialect.isFusha())window.daftarakDialect.set('fusha')}catch(e){}
+   injectPubTools();
+ }
+ if(pub){
+   var nav=document.getElementById('main-nav');
+   if(nav){nav.style.display='flex';nav.style.flexDirection='column';
+     nav.querySelectorAll('.nav-btn').forEach(function(b){
+       var v=b.dataset.view,idx=PUB_NAV.indexOf(v);
+       if(idx<0){b.style.display='none';b.dataset.pubHidden='1'}
+       else{b.style.order=String(idx+1);
+         if(b.dataset.pubHidden){delete b.dataset.pubHidden;if(sessionStorage.getItem('daftarak_role')!=='worker')b.style.display=''}
+         var lbl=PUB_LABELS[v];
+         if(lbl&&b.dataset.pubLabel!==lbl){b.dataset.pubLabel=lbl;
+           var svg=b.querySelector('svg');b.innerHTML=(svg?svg.outerHTML+' ':'')+esc(lbl);}}
+     });}
+   var sel=document.getElementById('pub-mode-sel');if(sel)sel.value=pubMode();
+ }else if(prevTrade==='publishing'){
+   var nav2=document.getElementById('main-nav');
+   if(nav2){nav2.style.display='';nav2.style.flexDirection='';
+     nav2.querySelectorAll('.nav-btn').forEach(function(b){b.style.order='';
+       if(b.dataset.pubHidden){delete b.dataset.pubHidden;b.style.display=''}});}
+ }
+ prevTrade=trade();
+}
+function gotoNav(v){var b=document.querySelector('.nav-btn[data-view="'+v+'"]');
+ if(b){var d=b.style.display;b.style.display='';b.click();if(isPub()&&PUB_NAV.indexOf(v)<0)b.style.display='none';else b.style.display=d;return}
+ if(window.showView)window.showView(v);}
+function injectPubTools(){
+ var items=document.getElementById('view-items');
+ if(items&&!document.getElementById('pub-tools')){
+   var d=document.createElement('div');d.id='pub-tools';
+   d.innerHTML='<button type="button" class="btn small" data-pub-goto="shortages">النواقص</button>'
+     +'<button type="button" class="btn small" data-pub-goto="movement">حركة الأصناف</button>'
+     +'<button type="button" class="btn small" data-pub-goto="labels">ملصقات والرمز الشريطي</button>';
+   items.insertBefore(d,items.firstChild);}
+ var sup=document.getElementById('view-suppliers');
+ if(sup&&!document.getElementById('pub-sup-tools')){
+   var d2=document.createElement('div');d2.id='pub-sup-tools';
+   d2.innerHTML='<button type="button" class="btn small" data-pub-goto="purchaseOrders">طلبية شراء</button>';
+   sup.insertBefore(d2,sup.firstChild);}
+}
+document.addEventListener('click',function(ev){
+ var b=ev.target.closest&&ev.target.closest('[data-pub-goto]');
+ if(b)gotoNav(b.dataset.pubGoto);
+ var line=ev.target.closest&&ev.target.closest('#cart-lines .cart-line');
+ if(line){var rows=Array.prototype.slice.call(document.querySelectorAll('#cart-lines .cart-line'));
+   selLine=rows.indexOf(line);markSelLine();}
+});
+
+/* ---------- كروت الكتب والغلاف البديل ---------- */
+var COVER_COLORS=['#7c2d3e','#274156','#3f5a36','#6b4e2e','#4a3a6b','#20555a','#8a5a2b','#5a2d4a','#33526b','#6e3b2a'];
+function coverColor(it){var h=0,n=String(it.name||'');for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return COVER_COLORS[h%COVER_COLORS.length]}
+function coverHTML(it){
+ if(it.cover)return '<span class="pub-cover"><img src="'+esc(it.cover)+'" alt=""></span>';
+ return '<span class="pub-cover" style="background:'+coverColor(it)+'"><span class="ct">'+esc(it.name)+'</span>'
+   +(it.author?'<span class="ca">'+esc(it.author)+'</span>':'')+'</span>';
+}
+var origRenderPos=window.renderPos;
+if(typeof origRenderPos==='function'){
+ window.renderPos=function(){
+   origRenderPos();
+   if(!isPub())return;
+   var s=S();if(!s)return;
+   var box=document.getElementById('pos-items');if(!box)return;
+   box.querySelectorAll('.pos-item').forEach(function(card){
+     var it=(s.items||[]).filter(function(x){return x.id===card.dataset.id})[0];if(!it)return;
+     card.className='pub-book'+(it.qty<=0?' out':'');
+     card.innerHTML=coverHTML(it)
+       +'<span class="nm">'+esc(it.name)+'</span>'
+       +(it.author?'<span class="au">'+esc(it.author)+'</span>':'')
+       +'<span class="pr">'+(window.daftarakMoney?window.daftarakMoney(it.sell):it.sell)+'</span>'
+       +'<span class="av">'+(it.qty<=0?'نفد من المخزون':'المتاح: '+it.qty+' '+(it.unit||'نسخة'))+'</span>';
+   });
+   decorateCartHead();
+ };
+}
+function decorateCartHead(){
+ if(!isPub())return;
+ var box=document.getElementById('cart-lines');if(!box)return;
+ if(box.querySelector('.cart-line')&&!box.querySelector('.pub-cart-head')){
+   var h=document.createElement('div');h.className='pub-cart-head';
+   h.innerHTML='<span>الكتاب</span><span>الكمية والسعر</span><span>الإجمالي</span>';
+   box.insertBefore(h,box.firstChild);}
+ markSelLine();
+}
+var selLine=-1;
+function markSelLine(){
+ var rows=document.querySelectorAll('#cart-lines .cart-line');
+ rows.forEach(function(r,i){r.classList.toggle('pub-sel',i===selLine)});
+}
+
+/* ---------- حقول الكتاب في نموذج الصنف ---------- */
+var pendingCover='';
+function injectBookFields(){
+ if(!isPub())return;
+ var form=document.getElementById('item-form');
+ if(!form||document.getElementById('pub-author'))return;
+ var nameField=document.getElementById('f-name');
+ var anchor=nameField?nameField.closest('.field'):form.firstChild;
+ var wrap=document.createElement('div');wrap.id='pub-book-fields';
+ wrap.innerHTML='<div class="grid2">'
+  +'<div class="field"><label class="f" for="pub-author">المؤلف (اختياري)</label><input type="text" id="pub-author" placeholder="اسم المؤلف إن وُجد"></div>'
+  +'<div class="field"><label class="f" for="pub-isbn">رقم ISBN (اختياري)</label><input type="text" id="pub-isbn" dir="ltr" style="text-align:left" placeholder="978..."></div></div>'
+  +'<div class="field"><label class="f">صورة الغلاف (اختيارية)</label>'
+  +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+  +'<img id="pub-cover-preview" alt="" style="width:52px;height:70px;object-fit:cover;border:1px solid var(--line);border-radius:6px;display:none">'
+  +'<label class="btn small">اختيار صورة الغلاف<input type="file" id="pub-cover-file" accept="image/*" hidden></label>'
+  +'<span class="muted small">من دون صورة، يُنشأ غلاف أنيق تلقائيًا باسم الكتاب.</span></div></div>';
+ if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling);
+ else form.insertBefore(wrap,form.firstChild);
+ pendingCover='';
+ /* تعبئة عند التعديل: مطابقة بالاسم الحالي */
+ var s=S(),nm=nameField?nameField.value.trim():'';
+ var it=s&&nm?(s.items||[]).filter(function(x){return x.name===nm})[0]:null;
+ if(it){document.getElementById('pub-author').value=it.author||'';
+   document.getElementById('pub-isbn').value=it.isbn||'';
+   if(it.cover){pendingCover=it.cover;var im=document.getElementById('pub-cover-preview');im.src=it.cover;im.style.display='block'}}
+ var file=document.getElementById('pub-cover-file');
+ file.addEventListener('change',function(){
+   var f=file.files&&file.files[0];if(!f)return;
+   var r=new FileReader();
+   r.onload=function(){pendingCover=String(r.result||'');
+     var im=document.getElementById('pub-cover-preview');im.src=pendingCover;im.style.display='block';};
+   r.readAsDataURL(f);});
+}
+document.addEventListener('submit',function(ev){
+ if(!isPub()||ev.target.id!=='item-form')return;
+ var author=(document.getElementById('pub-author')||{}).value||'';
+ var isbn=(document.getElementById('pub-isbn')||{}).value||'';
+ var cover=pendingCover;
+ var name=(document.getElementById('f-name')||{}).value||'';
+ setTimeout(function(){
+   var s=S();if(!s)return;
+   var it=(s.items||[]).filter(function(x){return x.name===name.trim()})[0];
+   if(!it)return;
+   it.author=author.trim();it.isbn=isbn.trim();if(cover)it.cover=cover;
+   persistAll();if(window.renderAll)window.renderAll();
+ },60);
+},true);
+
+/* ---------- إعدادات: مود دار النشر + اختصارات الكيبورد ---------- */
+var HK_ACTIONS=[
+ ['searchSell','بحث وبيع'],['newInvoice','فاتورة جديدة'],['saveQuote','حفظ كعرض سعر'],
+ ['saveInvoice','حفظ الفاتورة'],['print','طباعة الفاتورة'],['quickSearch','بحث سريع (صنف أو عميل أو مورد)'],
+ ['nav1','القائمة الجانبية 1'],['nav2','القائمة الجانبية 2'],['nav3','القائمة الجانبية 3'],
+ ['nav4','القائمة الجانبية 4'],['nav5','القائمة الجانبية 5'],['nav6','القائمة الجانبية 6'],
+ ['nav7','القائمة الجانبية 7'],['nav8','القائمة الجانبية 8'],['nav9','القائمة الجانبية 9'],
+ ['qtyInc','زيادة كمية السطر المحدد'],['qtyDec','إنقاص كمية السطر المحدد'],
+ ['deleteLine','حذف سطر من الفاتورة'],['escape','إغلاق النافذة أو الإلغاء'],
+ ['save','حفظ'],['calculator','الحاسبة']];
+var HK_DEFAULTS={searchSell:'F2',newInvoice:'F4',saveQuote:'F8',saveInvoice:'F9',print:'Ctrl+P',
+ quickSearch:'Ctrl+K',nav1:'Ctrl+1',nav2:'Ctrl+2',nav3:'Ctrl+3',nav4:'Ctrl+4',nav5:'Ctrl+5',
+ nav6:'Ctrl+6',nav7:'Ctrl+7',nav8:'Ctrl+8',nav9:'Ctrl+9',qtyInc:'+',qtyDec:'-',
+ deleteLine:'Delete',escape:'Escape',save:'Ctrl+S',calculator:'Ctrl+H'};
+function hkLoad(){
+ var out={},k;
+ for(k in HK_DEFAULTS)out[k]=HK_DEFAULTS[k];
+ try{var saved=JSON.parse(localStorage.getItem('daftarak_hotkeys')||'null');
+   if(saved)for(k in out)if(typeof saved[k]==='string'&&saved[k])out[k]=saved[k];}catch(e){}
+ var s=S();
+ if(s&&s.shop&&s.shop.hotkeys)for(k in out)if(typeof s.shop.hotkeys[k]==='string'&&s.shop.hotkeys[k])out[k]=s.shop.hotkeys[k];
+ return out;
+}
+var hotkeys=hkLoad();
+function hkSave(){
+ try{localStorage.setItem('daftarak_hotkeys',JSON.stringify(hotkeys))}catch(e){}
+ var s=S();if(s&&s.shop){s.shop.hotkeys=JSON.parse(JSON.stringify(hotkeys));persistAll()}
+}
+function keyName(ev){
+ var k=ev.key;
+ if(k===' ')k='Space';
+ if(k.length===1)k=k.toUpperCase();
+ var parts=[];
+ if(ev.ctrlKey||ev.metaKey)parts.push('Ctrl');
+ if(ev.altKey)parts.push('Alt');
+ if(ev.shiftKey&&k.length>1)parts.push('Shift');
+ if(['Control','Alt','Shift','Meta'].indexOf(k)>=0)return parts.join('+');
+ parts.push(k);
+ return parts.join('+');
+}
+function injectSettingsPanels(){
+ var view=document.getElementById('view-settings');if(!view)return;
+ if(!document.getElementById('pub-mode-panel')){
+   var p=document.createElement('div');p.className='panel';p.id='pub-mode-panel';
+   p.innerHTML='<h3>مظهر دار النشر</h3><p class="muted small" style="margin-top:0">اختر مظهر مجال دار النشر: ورقي فاتح أو غامق هادئ. يُطبَّق فورًا ويُحفظ اختيارك.</p>'
+    +'<div class="field" style="max-width:340px"><label class="f" for="pub-mode-sel">المظهر</label>'
+    +'<select id="pub-mode-sel"><option value="paper">ورقي فاتح</option><option value="dark">غامق هادئ</option></select></div>';
+   view.insertBefore(p,view.firstChild);
+   document.getElementById('pub-mode-sel').addEventListener('change',function(){setPubMode(this.value);
+     toast(this.value==='dark'?'مظهر دار النشر: غامق هادئ':'مظهر دار النشر: ورقي فاتح')});
+ }
+ if(!document.getElementById('hk-panel')){
+   var h=document.createElement('div');h.className='panel';h.id='hk-panel';
+   h.innerHTML='<h3>اختصارات الكيبورد</h3><p class="muted small" style="margin-top:0">غيّر أي اختصار بالضغط على «تغيير» ثم الضغط على المفاتيح الجديدة. تُحفظ اختياراتك وتظل بعد إغلاق البرنامج وفتحه.</p>'
+    +'<div id="hk-list"></div>'
+    +'<button type="button" class="btn" id="hk-reset-all" style="margin-top:12px">رجوع كل الاختصارات للافتراضي</button>';
+   view.appendChild(h);
+   renderHkList();
+   document.getElementById('hk-reset-all').addEventListener('click',function(){
+     hotkeys={};for(var k in HK_DEFAULTS)hotkeys[k]=HK_DEFAULTS[k];
+     hkSave();renderHkList();toast('رجعت اختصارات الكيبورد للافتراضي')});
+ }
+ var sel=document.getElementById('pub-mode-sel');if(sel)sel.value=pubMode();
+}
+var hkListening=null;
+function renderHkList(){
+ var box=document.getElementById('hk-list');if(!box)return;
+ box.innerHTML=HK_ACTIONS.map(function(a){
+   return '<div class="hk-row"><span class="hk-name">'+esc(a[1])+'</span>'
+    +'<span class="hk-key'+(hkListening===a[0]?' listening':'')+'">'+(hkListening===a[0]?'اضغط المفاتيح…':esc(hotkeys[a[0]]))+'</span>'
+    +'<button type="button" class="btn small" data-hk-change="'+a[0]+'">تغيير</button>'
+    +'<button type="button" class="btn small" data-hk-reset="'+a[0]+'">الافتراضي</button></div>';
+ }).join('');
+ box.querySelectorAll('[data-hk-change]').forEach(function(b){
+   b.addEventListener('click',function(){hkListening=b.dataset.hkChange;renderHkList();
+     toast('اضغط المفاتيح الجديدة للاختصار، أو Escape للإلغاء')});});
+ box.querySelectorAll('[data-hk-reset]').forEach(function(b){
+   b.addEventListener('click',function(){setHotkey(b.dataset.hkReset,HK_DEFAULTS[b.dataset.hkReset])});});
+}
+function setHotkey(action,key){
+ var clash=null;
+ for(var k in hotkeys)if(k!==action&&hotkeys[k]===key)clash=k;
+ if(clash){
+   var name=(HK_ACTIONS.filter(function(a){return a[0]===clash})[0]||[])[1]||clash;
+   toast('المفاتيح '+key+' مستخدمة أصلًا في «'+name+'». اختر مفاتيح أخرى أو غيّر ذلك الاختصار أولًا');
+   return false;
+ }
+ hotkeys[action]=key;hkSave();renderHkList();
+ toast('تم حفظ الاختصار: '+key);
+ return true;
+}
+
+/* ---------- تنفيذ الاختصارات ---------- */
+function canSell(){
+ if(sessionStorage.getItem('daftarak_role')!=='worker')return true;
+ try{var d=JSON.parse(localStorage.getItem('daftarak_v2')||'{}');
+   var id=sessionStorage.getItem('daftarak_worker_id');
+   var w=(d.workers||[]).filter(function(x){return x.id===id})[0];
+   if(!w)return false;
+   return isPh()?!!(w.perms&&w.perms.phSales):!!(w.perms&&w.perms.sales);
+ }catch(e){return false}
+}
+function currentViewId(){var v=document.querySelector('.view.on');return v?v.id.replace('view-',''):''}
+function focusSearch(){
+ if(isPh()){gotoNav('ph-pos');setTimeout(function(){var s=document.getElementById('ph-pos-search');if(s){s.focus();s.select()}},80)}
+ else{gotoNav('pos');setTimeout(function(){var s=document.getElementById('pos-search');if(s){s.focus();s.select()}},40)}
+}
+function doAction(action){
+ var v=currentViewId();
+ if(action==='searchSell'){focusSearch()}
+ else if(action==='newInvoice'){
+   if(isPh()){gotoNav('ph-pos');return}
+   gotoNav('pos');
+   if(window.cart&&window.cart.length&&window.openConfirm){
+     window.openConfirm('في فاتورة مفتوحة فيها أصناف. تبدأ فاتورة جديدة وتمسح الحالية؟','فاتورة جديدة',function(){
+       if(window.clearCart)window.clearCart();focusSearch()});
+   }else{if(window.clearCart)window.clearCart();focusSearch()}
+ }
+ else if(action==='saveQuote'){
+   var b=document.querySelector('[data-action="save-quote"],[data-quote="save-ph"]');
+   if(b)b.click();else toast('افتح شاشة البيع أولًا لحفظ عرض سعر');
+ }
+ else if(action==='saveInvoice'){
+   if(isPh()){if(window.daftarak218)window.daftarak218.savePhSale('cash')}
+   else if(window.saveInvoice)window.saveInvoice();
+ }
+ else if(action==='print'){
+   var pb=document.getElementById('pp-print');
+   if(pb){pb.click();return}
+   var s=S(),invs=s?(s.invoices||[]).filter(function(i){return i.status!=='cancelled'}):[];
+   if(invs.length&&window.daftarakPrintInvoiceA4)window.daftarakPrintInvoiceA4(invs[invs.length-1].id);
+   else toast('لا توجد فاتورة لطباعتها بعد');
+ }
+ else if(action==='quickSearch'){openQuickSearch()}
+ else if(action.indexOf('nav')===0){
+   var n=parseInt(action.slice(3),10);
+   var btns=Array.prototype.slice.call(document.querySelectorAll('#main-nav .nav-btn'))
+     .filter(function(x){return x.style.display!=='none'&&x.offsetParent!==null||x.style.display!=='none'});
+   btns.sort(function(a,b){return (parseInt(a.style.order,10)||99)-(parseInt(b.style.order,10)||99)});
+   if(btns[n-1])btns[n-1].click();
+ }
+ else if(action==='qtyInc'||action==='qtyDec'||action==='deleteLine'){
+   if(v!=='pos'||!window.cart||!window.cart.length)return;
+   var idx=(selLine>=0&&selLine<window.cart.length)?selLine:window.cart.length-1;
+   if(action==='qtyInc')window.cart[idx].qty=Math.round((window.cart[idx].qty+1)*100)/100;
+   else if(action==='qtyDec'){window.cart[idx].qty=Math.round((window.cart[idx].qty-1)*100)/100;
+     if(window.cart[idx].qty<=0)window.cart.splice(idx,1);}
+   else window.cart.splice(idx,1);
+   selLine=Math.min(idx,window.cart.length-1);
+   if(window.renderCart)window.renderCart();decorateCartHead();
+ }
+ else if(action==='escape'){
+   var pp=document.getElementById('pp-cancel');
+   if(pp){pp.click();return}
+   if(window.closeModal)window.closeModal();
+ }
+ else if(action==='save'){
+   var form=document.querySelector('#modal.open form')||document.getElementById('shop-form');
+   if(form&&v==='settings'||form&&document.querySelector('#modal.open')){
+     if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+   }else{persistAll();toast('تم الحفظ')}
+ }
+ else if(action==='calculator'){
+   var c=document.getElementById('v2-calc-btn');if(c)c.click();
+ }
+}
+function openQuickSearch(){
+ if(!window.openModal)return;
+ window.openModal('بحث سريع','<div class="field"><input type="search" id="hk-quick-input" placeholder="ابحث عن صنف أو عميل أو مورد…" autocomplete="off"></div><div id="hk-quick-results"></div>');
+ var input=document.getElementById('hk-quick-input'),box=document.getElementById('hk-quick-results');
+ function render(){
+   var q=input.value.trim(),s=S();if(!s){box.innerHTML='';return}
+   if(!q){box.innerHTML='<p class="muted small">اكتب اسم صنف أو عميل أو مورد.</p>';return}
+   var html='';
+   (s.items||[]).filter(function(i){return i.name.indexOf(q)>=0||(i.author&&i.author.indexOf(q)>=0)}).slice(0,6)
+     .forEach(function(i){html+='<div class="hist-row" data-hk-item="'+esc(i.id)+'"><span><strong>'+esc(i.name)+'</strong>'
+       +(i.author?'<br><span class="small muted">'+esc(i.author)+'</span>':'')+'</span><span class="badge grey">صنف</span></div>'});
+   (s.customers||[]).filter(function(c){return c.name.indexOf(q)>=0}).slice(0,4)
+     .forEach(function(c){html+='<div class="hist-row" data-hk-goto="customers"><span><strong>'+esc(c.name)+'</strong></span><span class="badge grey">عميل</span></div>'});
+   (s.suppliers||[]).filter(function(c){return c.name.indexOf(q)>=0}).slice(0,4)
+     .forEach(function(c){html+='<div class="hist-row" data-hk-goto="suppliers"><span><strong>'+esc(c.name)+'</strong></span><span class="badge grey">مورد</span></div>'});
+   box.innerHTML=html||'<p class="muted small">لا توجد نتائج مطابقة.</p>';
+   box.querySelectorAll('[data-hk-item]').forEach(function(r){
+     r.addEventListener('click',function(){if(window.closeModal)window.closeModal();addItemToSale(r.dataset.hkItem)})});
+   box.querySelectorAll('[data-hk-goto]').forEach(function(r){
+     r.addEventListener('click',function(){if(window.closeModal)window.closeModal();gotoNav(r.dataset.hkGoto)})});
+ }
+ input.addEventListener('input',render);render();
+ setTimeout(function(){input.focus()},40);
+}
+
+/* ---------- السكانر من أي مكان ---------- */
+function findItem(code){
+ var s=S();if(!s||!code)return null;
+ var norm=String(code).trim().replace(/[\s-]/g,'').toLowerCase();
+ return (s.items||[]).filter(function(i){
+   return [i.barcode,i.customBarcode,i.isbn,i.code].some(function(x){
+     return x!=null&&String(x).trim().replace(/[\s-]/g,'').toLowerCase()===norm});
+ })[0]||null;
+}
+function addItemToSale(id){
+ var s=S();var it=s?(s.items||[]).filter(function(x){return x.id===id})[0]:null;
+ if(!it)return false;
+ if(!canSell()){toast('ليس لديك صلاحية بيع. كلّم صاحب المحل لو محتاجها');return false}
+ if(isPh()){
+   gotoNav('ph-pos');
+   var cart=window.daftarak218?window.daftarak218.getPhCart():null;
+   if(cart){
+     var line=cart.filter(function(l){return l.itemId===id&&l.unit==='box'})[0];
+     if(line)line.qty+=1;
+     else cart.push({itemId:id,name:it.name,unit:'box',qty:1,
+       price:window.daftarak218.unitPrice?window.daftarak218.unitPrice(it,'box'):it.sell,
+       smallUnitName:'',discountPct:0,discount:0});
+     if(window.daftarakPharmacyRender)window.daftarakPharmacyRender('ph-pos');
+   }
+ }else{
+   gotoNav('pos');
+   if(window.addToCart)window.addToCart(id);
+   if(window.renderPos)window.renderPos();
+ }
+ toast('اتضاف «'+it.name+'» لفاتورة البيع');
+ return true;
+}
+function handleScan(code){
+ var it=findItem(code);
+ if(!it){toast('الباركود «'+code+'» مش مسجل عندك. ضيف الصنف من المخزون أو راجع الباركود');return false}
+ return addItemToSale(it.id);
+}
+var scanBuf='',scanTimes=[];
+document.addEventListener('keydown',function(ev){
+ /* تغيير اختصار */
+ if(hkListening){
+   ev.preventDefault();ev.stopPropagation();
+   if(ev.key==='Escape'){hkListening=null;renderHkList();return}
+   var nk=keyName(ev);
+   if(['Ctrl','Alt','Shift','Ctrl+Alt','Ctrl+Shift'].indexOf(nk)>=0)return;
+   var act=hkListening;hkListening=null;
+   setHotkey(act,nk);renderHkList();
+   return;
+ }
+ var t=ev.target;
+ var typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+ var inSearch=t&&(t.id==='pos-search'||t.id==='ph-pos-search');
+ var now=Date.now();
+ /* كشف السكانر: حروف سريعة جدًا وراها Enter */
+ if(ev.key==='Enter'&&scanBuf.length>=4){
+   var fast=scanTimes.length>=4&&(now-scanTimes[0])<Math.max(300,scanBuf.length*60);
+   var code=scanBuf;scanBuf='';scanTimes=[];
+   if(fast&&!inSearch){
+     ev.preventDefault();ev.stopPropagation();
+     if(typing&&t.value&&t.value.slice(-code.length)===code)t.value=t.value.slice(0,-code.length);
+     handleScan(code);
+     return;
+   }
+ }
+ if(ev.key&&ev.key.length===1&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
+   if(scanTimes.length&&now-scanTimes[scanTimes.length-1]>120){scanBuf='';scanTimes=[]}
+   scanBuf+=ev.key;scanTimes.push(now);
+   if(scanBuf.length>40){scanBuf=scanBuf.slice(-40);scanTimes=scanTimes.slice(-40)}
+ }else if(ev.key!=='Enter'){scanBuf='';scanTimes=[]}
+ /* الاختصارات */
+ var name=keyName(ev);
+ var action=null;
+ for(var k in hotkeys)if(hotkeys[k]===name){action=k;break}
+ if(!action)return;
+ var plain=name.indexOf('Ctrl')<0&&name.indexOf('Alt')<0;
+ if(typing&&plain&&action!=='escape'&&!/^F\d{1,2}$/.test(name))return;
+ if(document.getElementById('print-preview')&&action!=='escape'&&action!=='print')return;
+ /* الصيدلية: F4 تعليق وF8 كاش وF9 آجل يفضلوا زي ما هما بالافتراضي */
+ if(isPh()&&currentViewId()==='ph-pos'&&!typing&&
+    ((action==='newInvoice'&&name==='F4')||(action==='saveQuote'&&name==='F8')||(action==='saveInvoice'&&name==='F9')))return;
+ ev.preventDefault();ev.stopPropagation();
+ doAction(action);
+},true);
+
+/* ---------- تشغيل ---------- */
+function tick(){applyPub();injectSettingsPanels();injectBookFields();
+ if(isPub()){injectPubTools();decorateCartHead()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){tick();setInterval(tick,700)});
+else{tick();setInterval(tick,700)}
+window.daftarak228={hotkeys:function(){return JSON.parse(JSON.stringify(hotkeys))},
+ setHotkey:setHotkey,handleScan:handleScan,addItemToSale:addItemToSale,
+ pubMode:pubMode,setPubMode:setPubMode,coverHTML:coverHTML,doAction:doAction};
 })();
 </script>
 
